@@ -1,0 +1,97 @@
+import type { CatalogItem, Quote, QuoteLine, QuoteTotals, Settings, WorkReport } from '../types';
+import { uid } from './format';
+
+export const lineTotal = (l: QuoteLine) => (l.quantity || 0) * (l.unitPrice || 0);
+
+const sum = (lines: QuoteLine[]) => lines.reduce((acc, l) => acc + lineTotal(l), 0);
+
+/**
+ * Calcula los totales de la cotización.
+ * - Modo AIU (habitual en obra en Colombia): costo directo + Administración + Imprevistos + Utilidad,
+ *   y el IVA se aplica solo sobre la Utilidad.
+ * - Modo IVA: costo directo + utilidad, e IVA sobre el subtotal completo.
+ */
+export function computeTotals(q: Pick<Quote, 'materials' | 'equipment' | 'labor' | 'taxMode' | 'adminPct' | 'contingencyPct' | 'profitPct' | 'ivaPct'>): QuoteTotals {
+  const materials = sum(q.materials);
+  const equipment = sum(q.equipment);
+  const labor = sum(q.labor);
+  const direct = materials + equipment + labor;
+
+  if (q.taxMode === 'aiu') {
+    const admin = direct * (q.adminPct / 100);
+    const contingency = direct * (q.contingencyPct / 100);
+    const profit = direct * (q.profitPct / 100);
+    const subtotal = direct + admin + contingency + profit;
+    const iva = profit * (q.ivaPct / 100);
+    return { materials, equipment, labor, direct, admin, contingency, profit, subtotal, iva, total: subtotal + iva };
+  }
+
+  const profit = direct * (q.profitPct / 100);
+  const subtotal = direct + profit;
+  const iva = subtotal * (q.ivaPct / 100);
+  return { materials, equipment, labor, direct, admin: 0, contingency: 0, profit, subtotal, iva, total: subtotal + iva };
+}
+
+const normalize = (s: string) =>
+  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+
+/** Busca el precio en el catálogo: primero por id, luego por nombre/código. */
+export function findCatalogItem(catalog: CatalogItem[], kind: CatalogItem['kind'], catalogId: string | undefined, text: string) {
+  if (catalogId) {
+    const byId = catalog.find((c) => c.id === catalogId);
+    if (byId) return byId;
+  }
+  const t = normalize(text);
+  if (!t) return undefined;
+  return catalog.find((c) => c.kind === kind && (normalize(c.name) === t || normalize(c.code) === t));
+}
+
+/** Convierte un informe de campo en una cotización con precios del catálogo. */
+export function quoteFromReport(report: WorkReport, catalog: CatalogItem[], settings: Settings, number: string): Quote {
+  const toLine = (kind: CatalogItem['kind']) => (l: { catalogId?: string; description: string; unit: string; quantity: number }): QuoteLine => {
+    const c = findCatalogItem(catalog, kind, l.catalogId, l.description);
+    return {
+      id: uid(),
+      catalogId: c?.id,
+      description: l.description || c?.name || '',
+      unit: l.unit || c?.unit || 'und',
+      quantity: l.quantity,
+      unitPrice: c?.price ?? 0,
+    };
+  };
+
+  return {
+    id: uid(),
+    number,
+    reportId: report.id,
+    reportNumber: report.number,
+    date: new Date().toISOString().slice(0, 10),
+    validityDays: settings.validityDays,
+    client: report.client,
+    clientNit: report.clientNit,
+    contact: report.contact,
+    phone: report.phone,
+    address: report.address,
+    city: report.city,
+    subject: report.serviceType,
+    scope: report.description,
+    materials: report.materials.filter((l) => l.description || l.catalogId).map(toLine('material')),
+    equipment: report.equipment.filter((l) => l.description || l.catalogId).map(toLine('equipo')),
+    labor: report.labor
+      .filter((l) => l.role || l.catalogId)
+      .map((l) => {
+        const line = toLine('manoObra')({ catalogId: l.catalogId, description: l.role, unit: l.unit, quantity: l.workers * l.duration });
+        line.description = `${l.role} (${l.workers} pers. × ${l.duration} ${l.unit}${l.duration === 1 ? '' : 's'})`;
+        return line;
+      }),
+    taxMode: settings.taxMode,
+    adminPct: settings.adminPct,
+    contingencyPct: settings.contingencyPct,
+    profitPct: settings.profitPct,
+    ivaPct: settings.ivaPct,
+    conditions: settings.defaultConditions,
+    status: 'borrador',
+    preparedBy: '',
+    createdAt: new Date().toISOString(),
+  };
+}

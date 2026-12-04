@@ -1,0 +1,134 @@
+// ---------- Catálogo de precios ----------
+export type CatalogKind = 'material' | 'equipo' | 'manoObra';
+
+export interface CatalogItem {
+  id: string;
+  kind: CatalogKind;
+  code: string;
+  name: string;
+  /** Unidad de medida: und, m, kg, día, hora, etc. */
+  unit: string;
+  /** Precio unitario (COP) sin IVA */
+  price: number;
+}
+
+// ---------- Informe de trabajo en sitio ----------
+export interface ReportLine {
+  id: string;
+  /** Referencia al catálogo si el técnico eligió un ítem existente */
+  catalogId?: string;
+  description: string;
+  unit: string;
+  quantity: number;
+}
+
+export interface LaborLine {
+  id: string;
+  catalogId?: string;
+  role: string;
+  /** Unidad de cobro: hora o día */
+  unit: string;
+  /** Número de personas con ese cargo */
+  workers: number;
+  /** Duración en la unidad indicada (horas o días) por persona */
+  duration: number;
+}
+
+export type ReportStatus = 'borrador' | 'enviado' | 'cotizado';
+
+export interface WorkReport {
+  id: string;
+  number: string;
+  date: string; // ISO yyyy-mm-dd
+  client: string;
+  clientNit: string;
+  contact: string;
+  phone: string;
+  address: string;
+  city: string;
+  technician: string;
+  serviceType: string;
+  description: string;
+  observations: string;
+  materials: ReportLine[];
+  equipment: ReportLine[];
+  labor: LaborLine[];
+  status: ReportStatus;
+  createdAt: string;
+}
+
+// ---------- Cotización ----------
+export interface QuoteLine {
+  id: string;
+  catalogId?: string;
+  description: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export type TaxMode = 'aiu' | 'iva';
+
+export interface QuoteTotals {
+  materials: number;
+  equipment: number;
+  labor: number;
+  direct: number;
+  admin: number;
+  contingency: number;
+  profit: number;
+  subtotal: number;
+  iva: number;
+  total: number;
+}
+
+export type QuoteStatus = 'borrador' | 'enviada' | 'aprobada' | 'rechazada';
+
+export interface Quote {
+  id: string;
+  number: string;
+  reportId?: string;
+  reportNumber?: string;
+  date: string;
+  validityDays: number;
+  client: string;
+  clientNit: string;
+  contact: string;
+  phone: string;
+  address: string;
+  city: string;
+  subject: string;
+  scope: string;
+  materials: QuoteLine[];
+  equipment: QuoteLine[];
+  labor: QuoteLine[];
+  taxMode: TaxMode;
+  adminPct: number;
+  contingencyPct: number;
+  profitPct: number;
+  ivaPct: number;
+  conditions: string;
+  status: QuoteStatus;
+  preparedBy: string;
+  createdAt: string;
+}
+
+// ---------- Configuración ----------
+export interface Settings {
+  companyName: string;
+  nit: string;
+  address: string;
+  city: string;
+  phone: string;
+  email: string;
+  website: string;
+  taxMode: TaxMode;
+  adminPct: number;
+  contingencyPct: number;
+  profitPct: number;
+  ivaPct: number;
+  validityDays: number;
+  defaultConditions: string;
+  nextReportNumber: number;
+  nextQuoteNumber: number;
+}
