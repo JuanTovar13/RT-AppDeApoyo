@@ -177,7 +177,7 @@ export function QuoteEditor() {
             <tbody>
               {q[key].map((l) => (
                 <tr key={l.id} className={l.unitPrice ? '' : 'missing'}>
-                  <td>
+                  <td className="c-full c-pad2">
                     <CatalogInput
                       kind={kind}
                       value={l.description}
@@ -190,17 +190,17 @@ export function QuoteEditor() {
                       }
                     />
                   </td>
-                  <td>
+                  <td data-label="Unidad">
                     <input value={l.unit} onChange={(e) => updateLine(key, l.id, { unit: e.target.value })} />
                   </td>
-                  <td>
+                  <td data-label="Cant.">
                     <input type="number" min={0} step="any" value={l.quantity} onChange={(e) => updateLine(key, l.id, { quantity: +e.target.value })} />
                   </td>
-                  <td>
+                  <td data-label="Vr. unitario">
                     <input type="number" min={0} step="any" value={l.unitPrice} onChange={(e) => updateLine(key, l.id, { unitPrice: +e.target.value })} />
                   </td>
-                  <td className="right">{money(lineTotal(l))}</td>
-                  <td className="nowrap">
+                  <td className="right c-full c-total" data-label="Vr. total">{money(lineTotal(l))}</td>
+                  <td className="nowrap c-del">
                     <button className="btn ghost sm" title="Guardar precio en el catálogo" disabled={!l.unitPrice || !l.description} onClick={() => saveToCatalog(kind, l)}>
                       💾
                     </button>

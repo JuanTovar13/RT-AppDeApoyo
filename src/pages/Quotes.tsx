@@ -83,18 +83,18 @@ export function Quotes() {
             <tbody>
               {list.map((x) => (
                 <tr key={x.id}>
-                  <td>
+                  <td className="c-title">
                     <Link to={`/cotizaciones/${x.id}`}>{x.number}</Link>
                   </td>
-                  <td>{fmtDate(x.date)}</td>
-                  <td>{x.client}</td>
-                  <td>{x.subject}</td>
-                  <td>{x.reportNumber ?? '—'}</td>
-                  <td>
+                  <td className="c-end" data-label="Fecha">{fmtDate(x.date)}</td>
+                  <td className="c-full" data-label="Cliente">{x.client}</td>
+                  <td className="c-full" data-label="Asunto">{x.subject}</td>
+                  <td data-label="Informe">{x.reportNumber ?? '—'}</td>
+                  <td className="c-end">
                     <StatusBadge status={x.status} />
                   </td>
-                  <td className="right">{money(computeTotals(x).total)}</td>
-                  <td className="right">
+                  <td className="right c-total">{money(computeTotals(x).total)}</td>
+                  <td className="right c-actions">
                     <button className="btn sm" title="Descargar PDF" onClick={() => downloadQuotePdf(x, settings)}>
                       ⬇ PDF
                     </button>

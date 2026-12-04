@@ -70,7 +70,7 @@ export function ReportForm() {
       <tbody>
         {r[key].map((l) => (
           <tr key={l.id}>
-            <td>
+            <td className="c-full c-pad1">
               <CatalogInput
                 kind={kind}
                 value={l.description}
@@ -78,14 +78,14 @@ export function ReportForm() {
                 onChange={(text, item) => updateLine(key, l.id, { description: text, catalogId: item?.id, ...(item ? { unit: item.unit } : {}) })}
               />
             </td>
-            <td>
+            <td data-label="Unidad">
               <input value={l.unit} onChange={(e) => updateLine(key, l.id, { unit: e.target.value })} />
             </td>
-            <td>
+            <td data-label={kind === 'equipo' ? 'Cant. (tiempo)' : 'Cantidad'}>
               <input type="number" min={0} step="any" value={l.quantity} onChange={(e) => updateLine(key, l.id, { quantity: +e.target.value })} />
             </td>
-            <td>
-              <button className="btn ghost sm" onClick={() => set(key, r[key].filter((x) => x.id !== l.id))}>
+            <td className="c-del">
+              <button className="btn ghost sm" title="Quitar" onClick={() => set(key, r[key].filter((x) => x.id !== l.id))}>
                 ✕
               </button>
             </td>
@@ -198,7 +198,7 @@ export function ReportForm() {
           <tbody>
             {r.labor.map((l) => (
               <tr key={l.id}>
-                <td>
+                <td className="c-full c-pad1">
                   <CatalogInput
                     kind="manoObra"
                     value={l.role}
@@ -206,20 +206,20 @@ export function ReportForm() {
                     onChange={(text, item) => updateLabor(l.id, { role: text, catalogId: item?.id, ...(item ? { unit: item.unit } : {}) })}
                   />
                 </td>
-                <td>
+                <td data-label="Personas">
                   <input type="number" min={0} value={l.workers} onChange={(e) => updateLabor(l.id, { workers: +e.target.value })} />
                 </td>
-                <td>
+                <td data-label="Duración">
                   <input type="number" min={0} step="any" value={l.duration} onChange={(e) => updateLabor(l.id, { duration: +e.target.value })} />
                 </td>
-                <td>
+                <td data-label="Unidad">
                   <select value={l.unit} onChange={(e) => updateLabor(l.id, { unit: e.target.value })}>
                     <option value="hora">hora</option>
                     <option value="día">día</option>
                   </select>
                 </td>
-                <td>
-                  <button className="btn ghost sm" onClick={() => set('labor', r.labor.filter((x) => x.id !== l.id))}>
+                <td className="c-del">
+                  <button className="btn ghost sm" title="Quitar" onClick={() => set('labor', r.labor.filter((x) => x.id !== l.id))}>
                     ✕
                   </button>
                 </td>

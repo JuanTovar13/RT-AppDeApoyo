@@ -59,17 +59,17 @@ export function Reports() {
                 const quote = quotes.find((x) => x.reportId === r.id);
                 return (
                   <tr key={r.id}>
-                    <td>
+                    <td className="c-title">
                       <Link to={`/informes/${r.id}`}>{r.number}</Link>
                     </td>
-                    <td>{fmtDate(r.date)}</td>
-                    <td>{r.client}</td>
-                    <td>{r.serviceType}</td>
-                    <td>{r.technician}</td>
-                    <td>
+                    <td className="c-end" data-label="Fecha">{fmtDate(r.date)}</td>
+                    <td className="c-full" data-label="Cliente">{r.client}</td>
+                    <td className="c-full" data-label="Servicio">{r.serviceType}</td>
+                    <td data-label="Técnico">{r.technician}</td>
+                    <td className="c-end">
                       <StatusBadge status={r.status} />
                     </td>
-                    <td className="right nowrap">
+                    <td className="right nowrap c-actions">
                       {quote ? (
                         <Link className="btn sm" to={`/cotizaciones/${quote.id}`}>
                           Ver {quote.number}

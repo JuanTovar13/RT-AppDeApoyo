@@ -64,23 +64,23 @@ export function Catalog() {
           <tbody>
             {items.map((c) => (
               <tr key={c.id}>
-                <td>
+                <td data-label="Código">
                   <input value={c.code} onChange={(e) => update(c, { code: e.target.value })} />
                 </td>
-                <td>
+                <td className="c-full c-first c-pad1">
                   <input value={c.name} onChange={(e) => update(c, { name: e.target.value })} />
                 </td>
-                <td>
+                <td data-label="Unidad">
                   <input value={c.unit} onChange={(e) => update(c, { unit: e.target.value })} />
                 </td>
-                <td>
+                <td data-label="Precio">
                   <input type="number" min={0} value={c.price} onChange={(e) => update(c, { price: +e.target.value })} />
                 </td>
-                <td className="right muted">
+                <td className="right muted c-hide">
                   {money(c.price)} / {c.unit}
                 </td>
-                <td>
-                  <button className="btn ghost sm" onClick={() => confirm(`¿Eliminar «${c.name}» del catálogo?`) && deleteCatalogItem(c.id)}>
+                <td className="c-del">
+                  <button className="btn ghost sm" title="Eliminar" onClick={() => confirm(`¿Eliminar «${c.name}» del catálogo?`) && deleteCatalogItem(c.id)}>
                     🗑
                   </button>
                 </td>

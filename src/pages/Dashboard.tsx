@@ -61,14 +61,14 @@ export function Dashboard() {
             <tbody>
               {pending.map((r) => (
                 <tr key={r.id}>
-                  <td>
+                  <td className="c-title">
                     <Link to={`/informes/${r.id}`}>{r.number}</Link>
                   </td>
-                  <td>{fmtDate(r.date)}</td>
-                  <td>{r.client}</td>
-                  <td>{r.serviceType}</td>
-                  <td>{r.technician}</td>
-                  <td className="right">
+                  <td className="c-end" data-label="Fecha">{fmtDate(r.date)}</td>
+                  <td className="c-full" data-label="Cliente">{r.client}</td>
+                  <td className="c-full" data-label="Servicio">{r.serviceType}</td>
+                  <td data-label="Técnico">{r.technician}</td>
+                  <td className="right c-actions">
                     <button className="btn primary sm" onClick={() => navigate(`/informes/${r.id}/cotizar`)}>
                       Generar cotización →
                     </button>
@@ -98,15 +98,15 @@ export function Dashboard() {
             <tbody>
               {quotes.slice(0, 6).map((q) => (
                 <tr key={q.id}>
-                  <td>
+                  <td className="c-title">
                     <Link to={`/cotizaciones/${q.id}`}>{q.number}</Link>
                   </td>
-                  <td>{fmtDate(q.date)}</td>
-                  <td>{q.client}</td>
+                  <td className="c-end" data-label="Fecha">{fmtDate(q.date)}</td>
+                  <td className="c-full" data-label="Cliente">{q.client}</td>
                   <td>
                     <StatusBadge status={q.status} />
                   </td>
-                  <td className="right">{money(computeTotals(q).total)}</td>
+                  <td className="right c-total">{money(computeTotals(q).total)}</td>
                 </tr>
               ))}
             </tbody>
