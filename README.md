@@ -29,6 +29,12 @@ y el uso con emuladores están en [`FIREBASE.md`](FIREBASE.md). La app está pub
    - **IVA**: utilidad opcional + IVA sobre el subtotal.
 5. **⬇ Descargar PDF**.
 
+**Marcas (Dahua / Hikvision):** cada ítem del catálogo puede tener marca. El informe y la cotización tienen el campo
+*Marca de equipos*: al elegir una, solo se sugieren sus productos y los genéricos (cable, tubería, mano de obra), y la
+IA también se limita a ellos. Las listas de precios de los distribuidores se cargan desde **Catálogo → Importar lista
+de precios** (Excel guardado como CSV): se actualizan las referencias que ya existen y se agregan las nuevas. Si la
+lista está en dólares, se multiplica por la TRM.
+
 Opcional: el técnico puede describir todo en un solo texto y la IA llena las listas del informe
 (n8n + Gemini). Instrucciones en [`n8n/README.md`](n8n/README.md).
 

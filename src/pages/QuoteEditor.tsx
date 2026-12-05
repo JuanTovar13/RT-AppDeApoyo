@@ -6,6 +6,7 @@ import { computeTotals, lineTotal } from '../utils/calc';
 import { money, uid } from '../utils/format';
 const downloadQuotePdf = async (q: Quote, s: Settings) => (await import('../utils/pdf')).downloadQuotePdf(q, s);
 import { CatalogInput } from '../components/CatalogInput';
+import { BRANDS } from '../data/seed';
 
 type Section = 'materials' | 'equipment' | 'labor';
 const SECTIONS: { key: Section; kind: CatalogKind; title: string }[] = [
@@ -144,7 +145,16 @@ export function QuoteEditor() {
             Validez (días)
             <input type="number" min={1} value={q.validityDays} onChange={(e) => set('validityDays', +e.target.value)} />
           </label>
-          <label className="span2">
+          <label>
+            Marca de equipos
+            <select value={q.brand ?? ''} onChange={(e) => set('brand', e.target.value || undefined)}>
+              <option value="">Todas</option>
+              {BRANDS.map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </label>
+          <label>
             Asunto
             <input value={q.subject} onChange={(e) => set('subject', e.target.value)} />
           </label>
@@ -180,6 +190,7 @@ export function QuoteEditor() {
                   <td className="c-full c-pad2">
                     <CatalogInput
                       kind={kind}
+                      brand={q.brand}
                       value={l.description}
                       onChange={(text, item) =>
                         updateLine(key, l.id, {

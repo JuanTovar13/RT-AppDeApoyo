@@ -3,10 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store';
 import type { LaborLine, ReportLine, WorkReport } from '../types';
 import { today, uid } from '../utils/format';
-import { SERVICE_TYPES } from '../data/seed';
+import { BRANDS, SERVICE_TYPES } from '../data/seed';
 import { CatalogInput } from '../components/CatalogInput';
 import { StatusBadge } from '../components/StatusBadge';
-import { crewSize, enforceMinCrew } from '../utils/calc';
+import { catalogForBrand, crewSize, enforceMinCrew } from '../utils/calc';
 import { applyAiResult, interpretText } from '../utils/ai';
 
 const emptyLine = (unit = 'und'): ReportLine => ({ id: uid(), description: '', unit, quantity: 1 });
@@ -55,6 +55,14 @@ export function ReportForm() {
   const canSave = store.isOffice || (!locked && (!existing || existing.createdBy === store.profile.uid));
   const number = existing?.number || r.number;
 
+  // equipos elegidos de otra marca (p. ej. se cambió la marca del proyecto después)
+  const otherBrand = r.brand
+    ? [...r.materials, ...r.equipment]
+        .map((l) => store.catalog.find((c) => c.id === l.catalogId))
+        .filter((c) => c?.brand && c.brand !== r.brand)
+        .map((c) => c!.name)
+    : [];
+
   const crew = crewSize(r.labor);
   const crewShort = crew > 0 && crew < minCrew;
 
@@ -86,8 +94,9 @@ export function ReportForm() {
     setAiBusy(true);
     setAiMsg(null);
     try {
-      const ai = await interpretText(aiText, store.settings, store.catalog);
-      const { report, notes, added } = applyAiResult(r, ai, store.catalog, minCrew);
+      const scoped = catalogForBrand(store.catalog, r.brand);
+      const ai = await interpretText(aiText, store.settings, scoped);
+      const { report, notes, added } = applyAiResult(r, ai, scoped, minCrew);
       setR(report);
       const total = added.materiales + added.equipos + added.manoObra;
       setAiMsg({
@@ -126,6 +135,7 @@ export function ReportForm() {
             <td className="c-full c-pad1">
               <CatalogInput
                 kind={kind}
+                brand={r.brand}
                 value={l.description}
                 placeholder="Escriba o elija del catálogo"
                 onChange={(text, item) => updateLine(key, l.id, { description: text, catalogId: item?.id, ...(item ? { unit: item.unit } : {}) })}
@@ -240,6 +250,15 @@ export function ReportForm() {
               ))}
             </select>
           </label>
+          <label>
+            Marca de equipos
+            <select value={r.brand ?? ''} onChange={(e) => set('brand', e.target.value || undefined)}>
+              <option value="">Todas</option>
+              {BRANDS.map((b) => (
+                <option key={b}>{b}</option>
+              ))}
+            </select>
+          </label>
           <label className="span2">
             Cliente *
             <input value={r.client} onChange={(e) => set('client', e.target.value)} />
@@ -277,6 +296,16 @@ export function ReportForm() {
 
       <section className="card">
         <h2>Materiales</h2>
+        {otherBrand.length > 0 && (
+          <div className="alert">
+            <p>El proyecto es {r.brand}, pero hay ítems de otra marca:</p>
+            <ul>
+              {otherBrand.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {linesTable('materials', 'material', 'und')}
       </section>
 
@@ -308,6 +337,7 @@ export function ReportForm() {
                 <td className="c-full c-pad1">
                   <CatalogInput
                     kind="manoObra"
+                    brand={r.brand}
                     value={l.role}
                     placeholder="Ej. Técnico electricista"
                     onChange={(text, item) => updateLabor(l.id, { role: text, catalogId: item?.id, ...(item ? { unit: item.unit } : {}) })}

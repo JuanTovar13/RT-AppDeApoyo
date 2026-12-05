@@ -55,7 +55,10 @@ interface Store extends Data {
   saveSettings: (s: Settings) => void;
   upsertCatalogItem: (c: CatalogItem) => void;
   deleteCatalogItem: (id: string) => void;
-  seedCatalog: () => Promise<void>;
+  /** carga los precios de ejemplo; con marca, solo los de esa marca */
+  seedCatalog: (brand?: string) => Promise<void>;
+  /** guarda varios ítems de una vez (importar lista de precios) */
+  importCatalog: (items: CatalogItem[]) => Promise<void>;
   /** Guarda el informe. Devuelve false si falló. El número se asigna cuando hay conexión. */
   upsertReport: (r: WorkReport) => Promise<boolean>;
   deleteReport: (id: string) => void;
@@ -218,7 +221,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     upsertCatalogItem: (c) => bg(setDoc(ref('catalog', c.id), c)),
     deleteCatalogItem: (id) => bg(deleteDoc(ref('catalog', id))),
-    seedCatalog: () => writeMany(SEED_CATALOG.map((c) => [ref('catalog', c.id), c])),
+    seedCatalog: (brand) => writeMany(SEED_CATALOG.filter((c) => !brand || c.brand === brand).map((c) => [ref('catalog', c.id), c])),
+    importCatalog: (items) => writeMany(items.map((c) => [ref('catalog', c.id), c])),
 
     upsertReport: (r) => {
       // el formulario pudo abrirse antes de que llegara el consecutivo: no se debe borrar

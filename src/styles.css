@@ -79,6 +79,9 @@ textarea { resize: vertical; }
 .toolbar { display: flex; gap: 10px; margin-bottom: 14px; }
 .toolbar input { max-width: 380px; }
 .toolbar select { max-width: 220px; }
+.toolbar { flex-wrap: wrap; align-items: center; }
+.brand-filter { gap: 4px; }
+.brand-filter .count { font-size: 0.72rem; opacity: 0.75; margin-left: 2px; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -259,4 +262,9 @@ textarea { resize: vertical; }
 @media (max-width: 480px) {
   .grid { grid-template-columns: 1fr; }
   .grid .span2, .grid .span4 { grid-column: auto; }
+}
+
+/* columnas secundarias que se ocultan en pantallas medianas */
+@media (max-width: 1280px) {
+  .c-wide { display: none; }
 }

@@ -4,8 +4,11 @@ export type CatalogKind = 'material' | 'equipo' | 'manoObra';
 export interface CatalogItem {
   id: string;
   kind: CatalogKind;
+  /** Código interno o referencia del fabricante (ej. DS-2CD1143G0-I) */
   code: string;
   name: string;
+  /** Marca del producto (Dahua, Hikvision…); vacío para ítems genéricos */
+  brand?: string;
   /** Unidad de medida: und, m, kg, día, hora, etc. */
   unit: string;
   /** Precio unitario (COP) sin IVA */
@@ -48,6 +51,8 @@ export interface WorkReport {
   city: string;
   technician: string;
   serviceType: string;
+  /** Marca de equipos del proyecto (Dahua, Hikvision); vacío = todas */
+  brand?: string;
   description: string;
   observations: string;
   materials: ReportLine[];
@@ -102,6 +107,8 @@ export interface Quote {
   address: string;
   city: string;
   subject: string;
+  /** Marca de equipos del proyecto; vacío = todas */
+  brand?: string;
   scope: string;
   materials: QuoteLine[];
   equipment: QuoteLine[];

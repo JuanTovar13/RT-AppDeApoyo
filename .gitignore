@@ -6,3 +6,6 @@ dist
 # Firebase
 .firebase/
 *-debug.log
+
+# Cotizaciones de clientes para alimentar el catálogo (datos privados, no van al repositorio)
+/datos/

@@ -35,6 +35,11 @@ export function computeTotals(q: Pick<Quote, 'materials' | 'equipment' | 'labor'
 const normalize = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
+/** Ítems que se ofrecen en un proyecto: los de su marca más los genéricos (sin marca). Sin marca = todo. */
+export function catalogForBrand(catalog: CatalogItem[], brand?: string) {
+  return brand ? catalog.filter((c) => !c.brand || c.brand === brand) : catalog;
+}
+
 /** Busca el precio en el catálogo: primero por id, luego por nombre/código. */
 export function findCatalogItem(catalog: CatalogItem[], kind: CatalogItem['kind'], catalogId: string | undefined, text: string) {
   if (catalogId) {
@@ -65,7 +70,10 @@ export function enforceMinCrew(labor: LaborLine[], min: number): LaborLine[] {
 /** Convierte un informe de campo en una cotización con precios del catálogo. */
 export function quoteFromReport(report: WorkReport, catalog: CatalogItem[], settings: Settings, number: string): Quote {
   const toLine = (kind: CatalogItem['kind']) => (l: { catalogId?: string; description: string; unit: string; quantity: number }): QuoteLine => {
-    const c = findCatalogItem(catalog, kind, l.catalogId, l.description);
+    // un ítem ya elegido se respeta; el texto libre solo se busca dentro de la marca del proyecto
+    const c =
+      (l.catalogId ? catalog.find((x) => x.id === l.catalogId) : undefined) ??
+      findCatalogItem(catalogForBrand(catalog, report.brand), kind, undefined, l.description);
     return {
       id: uid(),
       catalogId: c?.id,
@@ -90,6 +98,7 @@ export function quoteFromReport(report: WorkReport, catalog: CatalogItem[], sett
     address: report.address,
     city: report.city,
     subject: report.serviceType,
+    ...(report.brand ? { brand: report.brand } : {}),
     scope: report.description,
     materials: report.materials.filter((l) => l.description || l.catalogId).map(toLine('material')),
     equipment: report.equipment.filter((l) => l.description || l.catalogId).map(toLine('equipo')),
