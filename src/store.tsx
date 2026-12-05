@@ -1,104 +1,325 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { CatalogItem, Quote, Settings, WorkReport } from './types';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  onSnapshot,
+  runTransaction,
+  setDoc,
+  updateDoc,
+  writeBatch,
+  type DocumentData,
+  type DocumentReference,
+} from 'firebase/firestore';
+import { db } from './firebase';
+import { useAuth } from './auth';
+import type { CatalogItem, Quote, Settings, UserProfile, WorkReport } from './types';
 import { DEFAULT_SETTINGS, SEED_CATALOG } from './data/seed';
-import { padNumber } from './utils/format';
+import { padNumber, today, uid } from './utils/format';
 import { quoteFromReport } from './utils/calc';
 
 /**
- * Almacenamiento local (localStorage). Está aislado en este archivo para poder
- * reemplazarlo luego por un backend (API / base de datos compartida) sin tocar las pantallas.
+ * Datos compartidos en Firestore. Todas las pantallas pasan por aquí.
+ *
+ * Colecciones: settings/main, meta/counters, catalog, reports, quotes, users.
+ * Las escrituras se aplican al instante en pantalla (caché local) y se sincronizan en segundo plano,
+ * así que funcionan también sin señal. Los consecutivos usan transacciones y se asignan cuando hay conexión.
  */
-const KEY = 'rt-app-de-apoyo:v1';
+
+/** Clave que usaba la versión sin nube: sirve para subir esos datos una vez. */
+const LEGACY_KEY = 'rt-app-de-apoyo:v1';
+
+const settingsRef = doc(db, 'settings', 'main');
+const countersRef = doc(db, 'meta', 'counters');
+const ref = (col: string, id: string) => doc(db, col, id);
+
+interface Counters {
+  report?: number;
+  quote?: number;
+}
 
 interface Data {
   settings: Settings;
   catalog: CatalogItem[];
   reports: WorkReport[];
   quotes: Quote[];
-}
-
-function load(): Data {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const d = JSON.parse(raw) as Partial<Data>;
-      return {
-        settings: { ...DEFAULT_SETTINGS, ...d.settings },
-        catalog: d.catalog ?? SEED_CATALOG,
-        reports: d.reports ?? [],
-        quotes: d.quotes ?? [],
-      };
-    }
-  } catch {
-    /* datos corruptos: se reinicia */
-  }
-  return { settings: DEFAULT_SETTINGS, catalog: SEED_CATALOG, reports: [], quotes: [] };
+  users: UserProfile[];
 }
 
 interface Store extends Data {
+  /** ya llegaron los datos iniciales */
+  ready: boolean;
+  isOffice: boolean;
+  profile: UserProfile;
   saveSettings: (s: Settings) => void;
   upsertCatalogItem: (c: CatalogItem) => void;
   deleteCatalogItem: (id: string) => void;
-  nextReportNumber: () => string;
-  upsertReport: (r: WorkReport) => void;
+  seedCatalog: () => Promise<void>;
+  /** Guarda el informe. Devuelve false si falló. El número se asigna cuando hay conexión. */
+  upsertReport: (r: WorkReport) => Promise<boolean>;
   deleteReport: (id: string) => void;
-  /** Crea la cotización desde un informe y devuelve su id */
-  createQuoteFromReport: (reportId: string) => string;
+  /** Crea (o reutiliza) la cotización del informe y devuelve su id */
+  createQuoteFromReport: (reportId: string) => Promise<string>;
+  createManualQuote: () => Promise<string>;
   upsertQuote: (q: Quote) => void;
   deleteQuote: (id: string) => void;
+  updateUser: (uid: string, patch: Partial<Pick<UserProfile, 'role' | 'active' | 'name'>>) => void;
   exportData: () => string;
-  importData: (json: string) => void;
+  importData: (json: string) => Promise<void>;
+  /** Datos de la versión anterior guardados en este navegador, si los hay */
+  legacyData: () => string | null;
+  markLegacyImported: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
 
+const errorText = (e: unknown) => {
+  const code = (e as { code?: string })?.code;
+  if (code === 'permission-denied') return 'No tiene permiso para esta acción.';
+  return (e as Error)?.message ?? String(e);
+};
+const fail = (e: unknown) => {
+  console.error(e);
+  alert('No se pudo guardar en la nube: ' + errorText(e));
+};
+/** Escritura en segundo plano: no bloquea la pantalla (sin señal queda en cola). */
+const bg = (p: Promise<unknown>) => void p.catch(fail);
+/** Espera la confirmación del servidor como máximo unos segundos; sin señal sigue igual (queda en cola). */
+const settle = (p: Promise<unknown>, ms = 8000) =>
+  Promise.race([
+    p.then(
+      () => true,
+      (e) => (fail(e), false),
+    ),
+    new Promise<boolean>((r) => setTimeout(() => r(true), ms)),
+  ]);
+
+const sortByCreated = <T extends { createdAt: string }>(xs: T[]) => xs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+/** Escribe muchos documentos en lotes (Firestore admite hasta 500 operaciones por lote). */
+async function writeMany(ops: [DocumentReference, DocumentData][]) {
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = writeBatch(db);
+    ops.slice(i, i + 400).forEach(([r, d]) => batch.set(r, d));
+    await batch.commit();
+  }
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<Data>(load);
+  const { profile } = useAuth();
+  if (!profile) throw new Error('StoreProvider requiere un usuario activo');
+  const isOffice = profile.role === 'oficina';
+
+  const [settingsDoc, setSettingsDoc] = useState<Partial<Settings>>({});
+  const [counters, setCounters] = useState<Counters>({});
+  const [catalog, setCatalog] = useState<CatalogItem[]>([]);
+  const [reports, setReports] = useState<WorkReport[]>([]);
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [loaded, setLoaded] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(data));
-  }, [data]);
+    const done = (k: string) => setLoaded((s) => (s.has(k) ? s : new Set(s).add(k)));
+    const onErr = (k: string) => (e: unknown) => {
+      console.error(`Error leyendo ${k}`, e);
+      done(k);
+    };
+    const subs = [
+      onSnapshot(settingsRef, (s) => (setSettingsDoc((s.data() as Partial<Settings>) ?? {}), done('settings')), onErr('settings')),
+      onSnapshot(countersRef, (s) => (setCounters((s.data() as Counters) ?? {}), done('counters')), onErr('counters')),
+      onSnapshot(
+        collection(db, 'catalog'),
+        (s) => (setCatalog(s.docs.map((d) => ({ ...(d.data() as CatalogItem), id: d.id }))), done('catalog')),
+        onErr('catalog'),
+      ),
+      onSnapshot(
+        collection(db, 'reports'),
+        (s) => (setReports(sortByCreated(s.docs.map((d) => ({ ...(d.data() as WorkReport), id: d.id })))), done('reports')),
+        onErr('reports'),
+      ),
+    ];
+    if (isOffice) {
+      subs.push(
+        onSnapshot(
+          collection(db, 'quotes'),
+          (s) => (setQuotes(sortByCreated(s.docs.map((d) => ({ ...(d.data() as Quote), id: d.id })))), done('quotes')),
+          onErr('quotes'),
+        ),
+        onSnapshot(
+          collection(db, 'users'),
+          (s) =>
+            (setUsers(s.docs.map((d) => ({ ...(d.data() as UserProfile), uid: d.id })).sort((a, b) => a.name.localeCompare(b.name))),
+            done('users')),
+          onErr('users'),
+        ),
+      );
+    }
+    return () => subs.forEach((u) => u());
+  }, [isOffice]);
 
-  const upsert = <T extends { id: string }>(list: T[], item: T) =>
-    list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [item, ...list];
+  const needed = isOffice ? ['settings', 'counters', 'catalog', 'reports', 'quotes', 'users'] : ['settings', 'counters', 'catalog', 'reports'];
+  const ready = needed.every((k) => loaded.has(k));
+
+  const settings: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...settingsDoc,
+    nextReportNumber: (counters.report ?? 0) + 1,
+    nextQuoteNumber: (counters.quote ?? 0) + 1,
+  };
+
+  /** Asigna el siguiente consecutivo a un informe que aún no lo tiene. */
+  const assignReportNumber = (id: string) =>
+    runTransaction(db, async (tx) => {
+      const c = await tx.get(countersRef);
+      const r = await tx.get(ref('reports', id));
+      if (!r.exists() || r.data().number) return;
+      const next = ((c.data() as Counters | undefined)?.report ?? 0) + 1;
+      tx.set(countersRef, { report: next }, { merge: true });
+      tx.update(r.ref, { number: padNumber('INF', next) });
+    });
+
+  // Los informes creados sin conexión se numeran en cuanto vuelve la señal.
+  const numbering = useRef(new Set<string>());
+  useEffect(() => {
+    const run = () => {
+      if (!navigator.onLine) return;
+      reports
+        .filter((r) => !r.number && (isOffice || r.createdBy === profile.uid) && !numbering.current.has(r.id))
+        .forEach((r) => {
+          numbering.current.add(r.id);
+          assignReportNumber(r.id)
+            .catch((e) => console.warn('Numeración pendiente', e))
+            .finally(() => numbering.current.delete(r.id));
+        });
+    };
+    run();
+    window.addEventListener('online', run);
+    return () => window.removeEventListener('online', run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reports, isOffice, profile.uid]);
 
   const store: Store = {
-    ...data,
-    saveSettings: (settings) => setData((d) => ({ ...d, settings })),
-    upsertCatalogItem: (c) => setData((d) => ({ ...d, catalog: upsert(d.catalog, c) })),
-    deleteCatalogItem: (id) => setData((d) => ({ ...d, catalog: d.catalog.filter((c) => c.id !== id) })),
-    nextReportNumber: () => padNumber('INF', data.settings.nextReportNumber),
-    upsertReport: (r) =>
-      setData((d) => {
-        const isNew = !d.reports.some((x) => x.id === r.id);
-        return {
-          ...d,
-          reports: upsert(d.reports, r),
-          settings: isNew ? { ...d.settings, nextReportNumber: d.settings.nextReportNumber + 1 } : d.settings,
-        };
-      }),
-    deleteReport: (id) => setData((d) => ({ ...d, reports: d.reports.filter((r) => r.id !== id) })),
-    createQuoteFromReport: (reportId) => {
-      const report = data.reports.find((r) => r.id === reportId);
-      if (!report) throw new Error('Informe no encontrado');
-      const q = quoteFromReport(report, data.catalog, data.settings, padNumber('COT', data.settings.nextQuoteNumber));
-      setData((d) => ({
-        ...d,
-        quotes: [q, ...d.quotes],
-        reports: d.reports.map((r) => (r.id === reportId ? { ...r, status: 'cotizado' } : r)),
-        settings: { ...d.settings, nextQuoteNumber: d.settings.nextQuoteNumber + 1 },
-      }));
-      return q.id;
+    settings,
+    catalog,
+    reports,
+    quotes,
+    users,
+    ready,
+    isOffice,
+    profile,
+
+    saveSettings: (s) => {
+      const { nextReportNumber, nextQuoteNumber, ...rest } = s;
+      bg(setDoc(settingsRef, rest));
+      if (nextReportNumber !== settings.nextReportNumber || nextQuoteNumber !== settings.nextQuoteNumber)
+        bg(setDoc(countersRef, { report: nextReportNumber - 1, quote: nextQuoteNumber - 1 }, { merge: true }));
     },
-    upsertQuote: (q) => setData((d) => ({ ...d, quotes: upsert(d.quotes, q) })),
-    deleteQuote: (id) => setData((d) => ({ ...d, quotes: d.quotes.filter((q) => q.id !== id) })),
-    exportData: () => JSON.stringify(data, null, 2),
-    importData: (json) => {
-      const d = JSON.parse(json) as Data;
+
+    upsertCatalogItem: (c) => bg(setDoc(ref('catalog', c.id), c)),
+    deleteCatalogItem: (id) => bg(deleteDoc(ref('catalog', id))),
+    seedCatalog: () => writeMany(SEED_CATALOG.map((c) => [ref('catalog', c.id), c])),
+
+    upsertReport: (r) => {
+      // el formulario pudo abrirse antes de que llegara el consecutivo: no se debe borrar
+      const current = reports.find((x) => x.id === r.id);
+      return settle(setDoc(ref('reports', r.id), { ...r, number: r.number || current?.number || '', createdBy: r.createdBy ?? profile.uid }));
+    },
+    deleteReport: (id) => bg(deleteDoc(ref('reports', id))),
+
+    createQuoteFromReport: (reportId) =>
+      runTransaction(db, async (tx) => {
+        const c = ((await tx.get(countersRef)).data() as Counters | undefined) ?? {};
+        const rs = await tx.get(ref('reports', reportId));
+        if (!rs.exists()) throw new Error('El informe aún no se ha sincronizado con la nube. Intente de nuevo en unos segundos.');
+        const report = { ...(rs.data() as WorkReport), id: rs.id };
+        if (report.quoteId) return report.quoteId;
+        let reportNo = c.report ?? 0;
+        const number = report.number || padNumber('INF', ++reportNo);
+        const quoteNo = (c.quote ?? 0) + 1;
+        const q = quoteFromReport({ ...report, number }, catalog, settings, padNumber('COT', quoteNo));
+        tx.set(ref('quotes', q.id), q);
+        tx.update(rs.ref, { status: 'cotizado', quoteId: q.id, number });
+        tx.set(countersRef, { report: reportNo, quote: quoteNo }, { merge: true });
+        return q.id;
+      }),
+
+    createManualQuote: () =>
+      runTransaction(db, async (tx) => {
+        const c = ((await tx.get(countersRef)).data() as Counters | undefined) ?? {};
+        const quoteNo = (c.quote ?? 0) + 1;
+        const q: Quote = {
+          id: uid(),
+          number: padNumber('COT', quoteNo),
+          date: today(),
+          validityDays: settings.validityDays,
+          client: '',
+          clientNit: '',
+          contact: '',
+          phone: '',
+          address: '',
+          city: '',
+          subject: '',
+          scope: '',
+          materials: [],
+          equipment: [],
+          labor: [],
+          taxMode: settings.taxMode,
+          adminPct: settings.adminPct,
+          contingencyPct: settings.contingencyPct,
+          profitPct: settings.profitPct,
+          ivaPct: settings.ivaPct,
+          conditions: settings.defaultConditions,
+          status: 'borrador',
+          preparedBy: profile.name,
+          createdAt: new Date().toISOString(),
+        };
+        tx.set(ref('quotes', q.id), q);
+        tx.set(countersRef, { quote: quoteNo }, { merge: true });
+        return q.id;
+      }),
+
+    upsertQuote: (q) => bg(setDoc(ref('quotes', q.id), q)),
+    deleteQuote: (id) => {
+      const q = quotes.find((x) => x.id === id);
+      bg(deleteDoc(ref('quotes', id)));
+      // el informe vuelve a quedar disponible para cotizar
+      if (q?.reportId && reports.some((r) => r.id === q.reportId && r.quoteId === id))
+        bg(updateDoc(ref('reports', q.reportId), { quoteId: deleteField(), status: 'enviado' }));
+    },
+
+    updateUser: (userId, patch) => bg(updateDoc(ref('users', userId), patch)),
+
+    exportData: () => JSON.stringify({ settings, catalog, reports, quotes }, null, 2),
+
+    importData: async (json) => {
+      const d = JSON.parse(json) as Partial<Data>;
       if (!d.settings || !Array.isArray(d.catalog)) throw new Error('Archivo inválido');
-      const next = { settings: { ...DEFAULT_SETTINGS, ...d.settings }, catalog: d.catalog, reports: d.reports ?? [], quotes: d.quotes ?? [] };
-      localStorage.setItem(KEY, JSON.stringify(next));
-      setData(next);
+      const { nextReportNumber = 1, nextQuoteNumber = 1, ...rest } = { ...DEFAULT_SETTINGS, ...d.settings };
+      await writeMany([
+        [settingsRef, rest],
+        // nunca se retrocede un consecutivo: se toma el mayor entre la nube y el respaldo
+        [countersRef, { report: Math.max(counters.report ?? 0, nextReportNumber - 1), quote: Math.max(counters.quote ?? 0, nextQuoteNumber - 1) }],
+        ...d.catalog.map((c): [DocumentReference, DocumentData] => [ref('catalog', c.id), c]),
+        ...(d.reports ?? []).map((r): [DocumentReference, DocumentData] => [ref('reports', r.id), { ...r, createdBy: r.createdBy ?? profile.uid }]),
+        ...(d.quotes ?? []).map((q): [DocumentReference, DocumentData] => [ref('quotes', q.id), q]),
+      ]);
+    },
+
+    legacyData: () => {
+      const raw = localStorage.getItem(LEGACY_KEY);
+      if (!raw) return null;
+      try {
+        const d = JSON.parse(raw) as Partial<Data>;
+        return d.catalog?.length || d.reports?.length || d.quotes?.length ? raw : null;
+      } catch {
+        return null;
+      }
+    },
+    markLegacyImported: () => {
+      const raw = localStorage.getItem(LEGACY_KEY);
+      if (raw) localStorage.setItem(`${LEGACY_KEY}:subido`, raw);
+      localStorage.removeItem(LEGACY_KEY);
     },
   };
 

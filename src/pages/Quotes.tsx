@@ -2,47 +2,26 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import { computeTotals } from '../utils/calc';
-import { fmtDate, money, padNumber, today, uid } from '../utils/format';
+import { fmtDate, money } from '../utils/format';
 import type { Quote, Settings } from '../types';
 const downloadQuotePdf = async (q: Quote, s: Settings) => (await import('../utils/pdf')).downloadQuotePdf(q, s);
 import { StatusBadge } from '../components/StatusBadge';
 
 export function Quotes() {
-  const { quotes, settings, upsertQuote, saveSettings } = useStore();
+  const { quotes, settings, createManualQuote } = useStore();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
+  const [creating, setCreating] = useState(false);
   const list = quotes.filter((x) => `${x.number} ${x.client} ${x.subject} ${x.reportNumber ?? ''}`.toLowerCase().includes(q.toLowerCase()));
 
-  const newManual = () => {
-    const id = uid();
-    upsertQuote({
-      id,
-      number: padNumber('COT', settings.nextQuoteNumber),
-      date: today(),
-      validityDays: settings.validityDays,
-      client: '',
-      clientNit: '',
-      contact: '',
-      phone: '',
-      address: '',
-      city: '',
-      subject: '',
-      scope: '',
-      materials: [],
-      equipment: [],
-      labor: [],
-      taxMode: settings.taxMode,
-      adminPct: settings.adminPct,
-      contingencyPct: settings.contingencyPct,
-      profitPct: settings.profitPct,
-      ivaPct: settings.ivaPct,
-      conditions: settings.defaultConditions,
-      status: 'borrador',
-      preparedBy: '',
-      createdAt: new Date().toISOString(),
-    });
-    saveSettings({ ...settings, nextQuoteNumber: settings.nextQuoteNumber + 1 });
-    navigate(`/cotizaciones/${id}`);
+  const newManual = async () => {
+    setCreating(true);
+    try {
+      navigate(`/cotizaciones/${await createManualQuote()}`);
+    } catch (e) {
+      alert('No se pudo crear la cotización. Revise la conexión a internet.\n' + (e as Error).message);
+      setCreating(false);
+    }
   };
 
   return (
@@ -52,7 +31,7 @@ export function Quotes() {
           <h1>Cotizaciones</h1>
           <p className="muted">Generadas automáticamente desde los informes de campo, o creadas manualmente.</p>
         </div>
-        <button className="btn" onClick={newManual}>
+        <button className="btn" disabled={creating} onClick={newManual}>
           + Cotización manual
         </button>
       </header>

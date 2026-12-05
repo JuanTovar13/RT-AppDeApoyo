@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// Reglas de RT Link.
+// Roles (users/{uid}.role): "tecnico" llena informes; "oficina" hace todo lo demás.
+// Toda cuenta nueva queda inactiva hasta que la oficina la activa en Configuración → Usuarios.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasProfile() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function isActive() { return hasProfile() && me().active == true; }
+    function isOffice() { return isActive() && me().role == 'oficina'; }
+
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isOffice();
+      // cada quien crea su propio perfil, siempre como técnico inactivo
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'tecnico'
+        && request.resource.data.active == false;
+      allow update: if isOffice();
+      allow delete: if isOffice() && request.auth.uid != uid;
+    }
+
+    match /settings/{doc} {
+      allow read: if isActive();
+      allow write: if isOffice();
+    }
+
+    // Consecutivos: report = último n.º de informe usado, quote = último n.º de cotización usado.
+    match /meta/counters {
+      allow read: if isActive();
+      allow create: if isOffice()
+        || (isActive() && request.resource.data.keys().hasOnly(['report']) && request.resource.data.report == 1);
+      allow update: if isOffice()
+        || (isActive()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['report'])
+            && request.resource.data.report == resource.data.get('report', 0) + 1);
+    }
+
+    match /catalog/{id} {
+      allow read: if isActive();
+      allow write: if isOffice();
+    }
+
+    match /reports/{id} {
+      allow read: if isActive();
+      allow create: if isOffice()
+        || (isActive() && request.resource.data.createdBy == request.auth.uid && request.resource.data.status in ['borrador', 'enviado']);
+      // el técnico edita sus informes mientras no estén cotizados, y no puede marcarlos como cotizados
+      allow update: if isOffice()
+        || (isActive()
+            && resource.data.createdBy == request.auth.uid
+            && resource.data.status != 'cotizado'
+            && request.resource.data.status in ['borrador', 'enviado']
+            && request.resource.data.createdBy == request.auth.uid);
+      allow delete: if isOffice()
+        || (isActive() && resource.data.createdBy == request.auth.uid && resource.data.status == 'borrador');
+    }
+
+    match /quotes/{id} {
+      allow read, write: if isOffice();
+    }
+  }
+}

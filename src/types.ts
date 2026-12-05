@@ -55,6 +55,10 @@ export interface WorkReport {
   labor: LaborLine[];
   status: ReportStatus;
   createdAt: string;
+  /** uid del usuario que creó el informe */
+  createdBy?: string;
+  /** cotización generada desde este informe */
+  quoteId?: string;
 }
 
 // ---------- Cotización ----------
@@ -137,4 +141,16 @@ export interface Settings {
   defaultConditions: string;
   nextReportNumber: number;
   nextQuoteNumber: number;
+}
+
+export type Role = 'tecnico' | 'oficina';
+
+export interface UserProfile {
+  uid: string;
+  name: string;
+  email: string;
+  role: Role;
+  /** la oficina activa las cuentas nuevas */
+  active: boolean;
+  createdAt: string;
 }

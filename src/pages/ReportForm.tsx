@@ -23,7 +23,7 @@ export function ReportForm() {
     () =>
       existing ?? {
         id: uid(),
-        number: store.nextReportNumber(),
+        number: '',
         date: today(),
         client: '',
         clientNit: '',
@@ -31,7 +31,7 @@ export function ReportForm() {
         phone: '',
         address: '',
         city: '',
-        technician: '',
+        technician: store.isOffice ? '' : store.profile.name,
         serviceType: SERVICE_TYPES[0],
         description: '',
         observations: '',
@@ -51,12 +51,20 @@ export function ReportForm() {
 
   const set = <K extends keyof WorkReport>(k: K, v: WorkReport[K]) => setR((p) => ({ ...p, [k]: v }));
   const locked = r.status === 'cotizado';
+  // el técnico solo modifica sus propios informes y no los cotizados
+  const canSave = store.isOffice || (!locked && (!existing || existing.createdBy === store.profile.uid));
+  const number = existing?.number || r.number;
 
   const crew = crewSize(r.labor);
   const crewShort = crew > 0 && crew < minCrew;
 
-  const save = (status: WorkReport['status']) => {
-    if (!r.client.trim()) return alert('Indique el cliente.');
+  const [saving, setSaving] = useState(false);
+
+  const save = async (status: WorkReport['status']) => {
+    if (!r.client.trim()) {
+      alert('Indique el cliente.');
+      return false;
+    }
     let labor = r.labor;
     if (status === 'enviado' && crewShort) {
       const ok = confirm(
@@ -67,8 +75,10 @@ export function ReportForm() {
       if (!ok) return false;
       labor = enforceMinCrew(labor, minCrew);
     }
-    store.upsertReport({ ...r, labor, status });
-    return true;
+    setSaving(true);
+    const ok = await store.upsertReport({ ...r, labor, status });
+    setSaving(false);
+    return ok;
   };
 
   const interpret = async () => {
@@ -152,17 +162,24 @@ export function ReportForm() {
       <header className="page-head">
         <div>
           <h1>
-            Informe {r.number} <StatusBadge status={r.status} />
+            Informe {number || (existing ? '(numeración pendiente)' : 'nuevo')} <StatusBadge status={r.status} />
           </h1>
           <p className="muted">Lo diligencia el técnico en sitio. Las cantidades se trasladan a la cotización sin volver a digitarlas.</p>
         </div>
       </header>
 
       {locked && (
-        <div className="alert">Este informe ya fue cotizado. Los cambios aquí no modifican la cotización generada.</div>
+        <div className="alert">
+          Este informe ya fue cotizado.{' '}
+          {store.isOffice ? 'Los cambios aquí no modifican la cotización generada.' : 'Solo la oficina puede modificarlo.'}
+        </div>
+      )}
+      {!locked && !canSave && <div className="alert">Este informe es de otro técnico: puede consultarlo pero no modificarlo.</div>}
+      {existing && !number && (
+        <div className="alert info">El número del informe se asignará automáticamente cuando haya conexión a internet.</div>
       )}
 
-      {!locked && (
+      {!locked && canSave && (
         <section className="card ai-box">
           <h2>Describir el trabajo con IA</h2>
           {store.settings.aiWebhookUrl ? (
@@ -330,27 +347,26 @@ export function ReportForm() {
 
       <div className="actions sticky">
         <button className="btn" onClick={() => navigate('/informes')}>
-          Cancelar
+          {canSave ? 'Cancelar' : '← Volver'}
         </button>
-        <button className="btn" onClick={() => save(locked ? 'cotizado' : 'borrador') && navigate('/informes')}>
-          Guardar {locked ? '' : 'borrador'}
-        </button>
-        {!locked && (
-          <>
-            <button className="btn dark" onClick={() => save('enviado') && navigate('/informes')}>
-              Enviar a oficina
-            </button>
-            <button
-              className="btn primary"
-              onClick={() => {
-                if (!save('enviado')) return;
-                // el informe se guarda primero; la cotización se crea en el siguiente ciclo
-                setTimeout(() => navigate(`/informes/${r.id}/cotizar`), 0);
-              }}
-            >
-              Guardar y generar cotización →
-            </button>
-          </>
+        {canSave && (
+          <button className="btn" disabled={saving} onClick={async () => (await save(locked ? 'cotizado' : 'borrador')) && navigate('/informes')}>
+            Guardar {locked ? '' : 'borrador'}
+          </button>
+        )}
+        {canSave && !locked && (
+          <button className="btn dark" disabled={saving} onClick={async () => (await save('enviado')) && navigate('/informes')}>
+            {saving ? 'Guardando…' : 'Enviar a oficina'}
+          </button>
+        )}
+        {store.isOffice && !locked && (
+          <button
+            className="btn primary"
+            disabled={saving}
+            onClick={async () => (await save('enviado')) && navigate(`/informes/${r.id}/cotizar`)}
+          >
+            Guardar y generar cotización →
+          </button>
         )}
       </div>
     </div>

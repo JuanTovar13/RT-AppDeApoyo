@@ -145,6 +145,22 @@ textarea { resize: vertical; }
   display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 700;
 }
 
+/* ---------- Inicio de sesión ---------- */
+.auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--bg); }
+.auth-card { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 12px; margin: 0; box-shadow: inset 0 4px 0 var(--red); padding-top: 24px; }
+.auth-card h1 { margin: 0; text-align: center; justify-content: center; color: var(--red); }
+.auth-card > p { margin: 0; text-align: center; }
+.auth-card label { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--gray-dark); }
+.auth-card .alert { margin: 0; }
+.auth-card .btn { padding: 11px 14px; }
+.auth-logo { width: 96px; height: 96px; object-fit: contain; align-self: center; }
+.auth-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.link { background: none; border: none; padding: 0; color: var(--red); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.link:hover { text-decoration: underline; }
+.sidebar-user { font-size: 0.8rem; color: var(--gray-dark); margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; }
+.topbar .topbar-out { margin-left: auto; }
+.splash { min-height: 100vh; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+
 /* ---------- Celular ---------- */
 .topbar { display: none; }
 .label-short { display: none; }

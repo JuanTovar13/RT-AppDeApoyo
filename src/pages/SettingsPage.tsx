@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useStore } from '../store';
-import type { Settings } from '../types';
+import type { Settings, UserProfile } from '../types';
 
 export function SettingsPage() {
   const store = useStore();
@@ -22,14 +22,33 @@ export function SettingsPage() {
     URL.revokeObjectURL(a.href);
   };
 
-  const importBackup = async (file: File) => {
-    if (!confirm('Esto reemplazará todos los datos actuales (catálogo, informes y cotizaciones). ¿Continuar?')) return;
+  const [importing, setImporting] = useState(false);
+  const legacy = store.legacyData();
+
+  const runImport = async (json: string) => {
+    setImporting(true);
     try {
-      store.importData(await file.text());
-      alert('Respaldo importado.');
-      location.reload();
+      await store.importData(json);
+      return true;
     } catch (e) {
       alert('No se pudo importar: ' + (e as Error).message);
+      return false;
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const importBackup = async (file: File) => {
+    if (!confirm('Se agregarán a la nube el catálogo, los informes y las cotizaciones del respaldo. Los que tengan el mismo identificador se reemplazarán. ¿Continuar?')) return;
+    if (await runImport(await file.text())) alert('Respaldo importado. La configuración de la empresa también se actualizó; revísela.');
+  };
+
+  const uploadLegacy = async () => {
+    if (!legacy || !confirm('Se subirán a la nube el catálogo, los informes y las cotizaciones guardados en este navegador. ¿Continuar?')) return;
+    if (await runImport(legacy)) {
+      store.markLegacyImported();
+      alert('Datos subidos. Ya están disponibles para todos los usuarios.');
+      location.reload();
     }
   };
 
@@ -56,6 +75,22 @@ export function SettingsPage() {
           <p className="muted">Datos de la empresa que aparecen en el PDF y valores por defecto de las nuevas cotizaciones.</p>
         </div>
       </header>
+
+      {legacy && (
+        <div className="alert info">
+          <p>
+            Este navegador tiene datos de la versión anterior de la app (guardados solo aquí). Súbalos a la nube para que los vean todos
+            los usuarios.
+          </p>
+          <div className="row" style={{ marginTop: 8 }}>
+            <button className="btn primary sm" disabled={importing} onClick={uploadLegacy}>
+              {importing ? 'Subiendo…' : 'Subir datos de este navegador'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <UsersSection />
 
       <section className="card">
         <h2>Empresa</h2>
@@ -164,19 +199,79 @@ export function SettingsPage() {
       <section className="card">
         <h2>Respaldo de datos</h2>
         <p className="muted">
-          Por ahora los datos se guardan en este navegador. Descargue un respaldo periódicamente o úselo para pasar los datos a otro
-          equipo.
+          Los datos están en la nube (Firebase). Descargue un respaldo de vez en cuando como copia de seguridad.
         </p>
         <div className="row">
           <button className="btn" onClick={exportBackup}>
             ⬇ Exportar respaldo (.json)
           </button>
-          <button className="btn" onClick={() => fileRef.current?.click()}>
+          <button className="btn" disabled={importing} onClick={() => fileRef.current?.click()}>
             ⬆ Importar respaldo
           </button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
         </div>
       </section>
     </div>
+  );
+}
+
+function UsersSection() {
+  const { users, updateUser, profile } = useStore();
+  const pending = users.filter((u) => !u.active).length;
+  return (
+    <section className="card">
+      <h2>Usuarios {pending > 0 && <span className="badge badge-enviado">{pending} por activar</span>}</h2>
+      <p className="muted">
+        Cada persona crea su cuenta desde la pantalla de inicio de sesión y aquí se activa. Los <strong>técnicos</strong> solo ven y
+        llenan informes; la <strong>oficina</strong> ve todo: cotizaciones, catálogo y configuración.
+      </p>
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Rol</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {users.map((u) => {
+            const me = u.uid === profile.uid;
+            return (
+              <tr key={u.uid}>
+                <td className="c-title">
+                  {u.name}
+                  {me && <span className="muted"> (usted)</span>}
+                </td>
+                <td className="c-full" data-label="Correo">
+                  {u.email}
+                </td>
+                <td data-label="Rol">
+                  <select value={u.role} disabled={me} onChange={(e) => updateUser(u.uid, { role: e.target.value as UserProfile['role'] })}>
+                    <option value="tecnico">Técnico</option>
+                    <option value="oficina">Oficina</option>
+                  </select>
+                </td>
+                <td data-label="Estado">
+                  {me ? (
+                    <span className="badge badge-aprobada">Activo</span>
+                  ) : (
+                    <button
+                      className={u.active ? 'btn sm' : 'btn primary sm'}
+                      onClick={() =>
+                        (u.active ? confirm(`¿Desactivar a ${u.name}? No podrá volver a entrar hasta que lo active de nuevo.`) : true) &&
+                        updateUser(u.uid, { active: !u.active })
+                      }
+                    >
+                      {u.active ? 'Desactivar' : 'Activar'}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
   );
 }

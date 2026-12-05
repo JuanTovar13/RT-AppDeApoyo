@@ -1,7 +1,9 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import logo from '../assets/logo.png';
+import { useAuth } from '../auth';
+import { useStore } from '../store';
 
-const links = [
+const officeLinks = [
   { to: '/', label: 'Inicio', short: 'Inicio', icon: '⌂', end: true },
   { to: '/informes', label: 'Informes de campo', short: 'Informes', icon: '📋' },
   { to: '/cotizaciones', label: 'Cotizaciones', short: 'Cotizar', icon: '💲' },
@@ -9,16 +11,29 @@ const links = [
   { to: '/configuracion', label: 'Configuración', short: 'Ajustes', icon: '⚙' },
 ];
 
+const techLinks = [
+  { to: '/', label: 'Mis informes', short: 'Informes', icon: '📋', end: true },
+  { to: '/informes/nuevo', label: 'Nuevo informe', short: 'Nuevo', icon: '＋' },
+];
+
 export function Layout() {
+  const { signOut } = useAuth();
+  const { isOffice, profile } = useStore();
+  const links = isOffice ? officeLinks : techLinks;
+  const out = () => confirm('¿Cerrar sesión?') && signOut();
+
   return (
     <div className="app">
       {/* Barra superior compacta: solo en celular */}
       <header className="topbar">
         <img src={logo} alt="" />
         <div>
-          <strong>RT Soluciones de Ingeniería</strong>
-          <span>App de apoyo</span>
+          <strong>RT Link</strong>
+          <span>{profile.name}</span>
         </div>
+        <button className="btn ghost sm topbar-out" onClick={out} title="Cerrar sesión">
+          Salir
+        </button>
       </header>
 
       <aside className="sidebar">
@@ -34,7 +49,15 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-foot">App de apoyo · v0.1</div>
+        <div className="sidebar-foot">
+          <div className="sidebar-user" title={profile.email}>
+            {profile.name} · {isOffice ? 'Oficina' : 'Técnico'}
+          </div>
+          <button className="btn sm" onClick={out}>
+            Cerrar sesión
+          </button>
+          <div style={{ marginTop: 8 }}>RT Link · v0.2</div>
+        </div>
       </aside>
       <main className="content">
         <Outlet />

@@ -1,5 +1,5 @@
 {
-  "name": "rt-app-de-apoyo",
+  "name": "rt-link",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -7,9 +7,13 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "n8n:build": "node n8n/build-workflow.mjs"
+    "n8n:build": "node n8n/build-workflow.mjs",
+    "dev:emu": "vite --mode emulators",
+    "emulators": "npx -y firebase-tools@15 emulators:start --only auth,firestore --project demo-rt-link",
+    "deploy:rules": "npx -y firebase-tools@15 deploy --only firestore:rules"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "react": "^19.3.1",

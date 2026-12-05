@@ -1,25 +1,43 @@
-import { useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store';
 
 /** Ruta puente /informes/:id/cotizar → crea la cotización (una sola vez) y abre el editor. */
 export function CreateQuote() {
   const { id = '' } = useParams();
-  const { quotes, reports, createQuoteFromReport } = useStore();
+  const { quotes, createQuoteFromReport } = useStore();
   const navigate = useNavigate();
-  const done = useRef(false);
+  const started = useRef(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (done.current) return;
-    done.current = true;
-    if (!reports.some((r) => r.id === id)) {
-      navigate('/informes', { replace: true });
+    if (started.current) return;
+    started.current = true;
+    const existing = quotes.find((q) => q.reportId === id);
+    if (existing) {
+      navigate(`/cotizaciones/${existing.id}`, { replace: true });
       return;
     }
-    const existing = quotes.find((q) => q.reportId === id);
-    const quoteId = existing ? existing.id : createQuoteFromReport(id);
-    navigate(`/cotizaciones/${quoteId}`, { replace: true });
+    createQuoteFromReport(id)
+      .then((quoteId) => navigate(`/cotizaciones/${quoteId}`, { replace: true }))
+      .catch((e) => {
+        console.error(e);
+        setError(
+          (e as { code?: string }).code === 'unavailable'
+            ? 'Se necesita conexión a internet para numerar la cotización.'
+            : (e as Error).message || 'No se pudo generar la cotización.',
+        );
+      });
   });
 
+  if (error)
+    return (
+      <div className="card">
+        <div className="alert">{error}</div>
+        <Link className="btn" to={`/informes/${id}`}>
+          ← Volver al informe
+        </Link>
+      </div>
+    );
   return <p className="muted">Generando cotización…</p>;
 }

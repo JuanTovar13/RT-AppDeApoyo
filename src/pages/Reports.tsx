@@ -5,13 +5,15 @@ import { fmtDate } from '../utils/format';
 import { StatusBadge } from '../components/StatusBadge';
 
 export function Reports() {
-  const { reports, quotes, deleteReport } = useStore();
+  const { reports, quotes, deleteReport, isOffice, profile } = useStore();
   const navigate = useNavigate();
   const [filter, setFilter] = useState('todos');
   const [q, setQ] = useState('');
 
+  // el técnico ve sus propios informes
   const list = reports.filter(
     (r) =>
+      (isOffice || r.createdBy === profile.uid) &&
       (filter === 'todos' || r.status === filter) &&
       `${r.number} ${r.client} ${r.technician} ${r.serviceType}`.toLowerCase().includes(q.toLowerCase()),
   );
@@ -20,7 +22,7 @@ export function Reports() {
     <div>
       <header className="page-head">
         <div>
-          <h1>Informes de campo</h1>
+          <h1>{isOffice ? 'Informes de campo' : 'Mis informes'}</h1>
           <p className="muted">Registro de lo encontrado y requerido en sitio: materiales, equipos y mano de obra.</p>
         </div>
         <Link className="btn primary" to="/informes/nuevo">
@@ -56,11 +58,12 @@ export function Reports() {
             </thead>
             <tbody>
               {list.map((r) => {
-                const quote = quotes.find((x) => x.reportId === r.id);
+                const quote = quotes.find((x) => x.id === r.quoteId) ?? quotes.find((x) => x.reportId === r.id);
+                const canDelete = isOffice || (r.createdBy === profile.uid && r.status === 'borrador');
                 return (
                   <tr key={r.id}>
                     <td className="c-title">
-                      <Link to={`/informes/${r.id}`}>{r.number}</Link>
+                      <Link to={`/informes/${r.id}`}>{r.number || 'Sin número'}</Link>
                     </td>
                     <td className="c-end" data-label="Fecha">{fmtDate(r.date)}</td>
                     <td className="c-full" data-label="Cliente">{r.client}</td>
@@ -70,7 +73,11 @@ export function Reports() {
                       <StatusBadge status={r.status} />
                     </td>
                     <td className="right nowrap c-actions">
-                      {quote ? (
+                      {!isOffice ? (
+                        <Link className="btn sm" to={`/informes/${r.id}`}>
+                          Abrir
+                        </Link>
+                      ) : quote ? (
                         <Link className="btn sm" to={`/cotizaciones/${quote.id}`}>
                           Ver {quote.number}
                         </Link>
@@ -79,6 +86,7 @@ export function Reports() {
                           Cotizar →
                         </button>
                       )}{' '}
+                      {canDelete && (
                       <button
                         className="btn ghost sm"
                         title="Eliminar"
@@ -86,6 +94,7 @@ export function Reports() {
                       >
                         🗑
                       </button>
+                      )}
                     </td>
                   </tr>
                 );

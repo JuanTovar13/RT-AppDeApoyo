@@ -1,6 +1,6 @@
-# RT Soluciones de Ingeniería · App de Apoyo
+# RT Link
 
-Puente entre los **informes de trabajo en sitio** y la **oficina de cotizaciones**.
+App de RT Soluciones de Ingeniería que sirve de puente entre los **informes de trabajo en sitio** y la **oficina de cotizaciones**.
 El técnico registra lo que se necesita (materiales, equipos, mano de obra) y la oficina
 convierte el informe en una cotización con un clic: los costos se calculan con el
 catálogo de precios y el resultado se descarga en PDF con la imagen de RT.
@@ -12,6 +12,9 @@ npm install
 npm run dev      # desarrollo en http://localhost:5173
 npm run build    # compilación para producción en /dist
 ```
+
+Los datos y los usuarios están en Firebase (proyecto `rt-link-890dc`). La puesta en marcha, los roles
+y el uso con emuladores están en [`FIREBASE.md`](FIREBASE.md). La app está publicada en Vercel.
 
 ## Flujo
 
@@ -37,7 +40,10 @@ y ajusta al enviarse, y la cotización nunca sale con menos.
 | Ruta | Contenido |
 | --- | --- |
 | `src/types.ts` | Modelos: catálogo, informe, cotización, configuración |
-| `src/store.tsx` | Estado y persistencia (localStorage). Punto único para cambiar a un backend |
+| `src/firebase.ts` | Conexión a Firebase (Auth + Firestore con caché sin conexión) |
+| `src/auth.tsx` | Inicio de sesión, registro y perfil del usuario |
+| `src/store.tsx` | Datos compartidos en Firestore; todas las pantallas leen y escriben por aquí |
+| `firestore.rules` | Reglas de seguridad por rol (técnico / oficina) |
 | `src/utils/calc.ts` | Paso de informe a cotización y cálculo de totales |
 | `src/utils/pdf.ts` | Generación del PDF (jsPDF + autotable) |
 | `src/utils/ai.ts` | Llamada al webhook de n8n y mezcla de la respuesta de la IA con el informe |
@@ -47,6 +53,5 @@ y ajusta al enviarse, y la cotización nunca sale con menos.
 
 ## Limitaciones actuales
 
-- Los datos viven en el navegador (localStorage). Use *Configuración → Exportar respaldo*.
-  Para que técnicos y oficina compartan datos en tiempo real hace falta un backend.
+- Generar cotizaciones y numerar informes requiere conexión (los informes sí se pueden llenar sin señal).
 - Los precios del catálogo son de ejemplo: ajústelos antes de cotizar.

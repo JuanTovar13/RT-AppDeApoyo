@@ -62,7 +62,7 @@ export function Dashboard() {
               {pending.map((r) => (
                 <tr key={r.id}>
                   <td className="c-title">
-                    <Link to={`/informes/${r.id}`}>{r.number}</Link>
+                    <Link to={`/informes/${r.id}`}>{r.number || 'Sin número'}</Link>
                   </td>
                   <td className="c-end" data-label="Fecha">{fmtDate(r.date)}</td>
                   <td className="c-full" data-label="Cliente">{r.client}</td>
