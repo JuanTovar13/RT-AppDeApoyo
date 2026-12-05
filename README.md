@@ -26,6 +26,12 @@ npm run build    # compilación para producción en /dist
    - **IVA**: utilidad opcional + IVA sobre el subtotal.
 5. **⬇ Descargar PDF**.
 
+Opcional: el técnico puede describir todo en un solo texto y la IA llena las listas del informe
+(n8n + Gemini). Instrucciones en [`n8n/README.md`](n8n/README.md).
+
+Regla de seguridad: cada instalación lleva mínimo **2 trabajadores** (configurable). El informe avisa
+y ajusta al enviarse, y la cotización nunca sale con menos.
+
 ## Estructura
 
 | Ruta | Contenido |
@@ -34,6 +40,8 @@ npm run build    # compilación para producción en /dist
 | `src/store.tsx` | Estado y persistencia (localStorage). Punto único para cambiar a un backend |
 | `src/utils/calc.ts` | Paso de informe a cotización y cálculo de totales |
 | `src/utils/pdf.ts` | Generación del PDF (jsPDF + autotable) |
+| `src/utils/ai.ts` | Llamada al webhook de n8n y mezcla de la respuesta de la IA con el informe |
+| `n8n/` | Flujo de n8n con Gemini (JSON importable) y el código de sus nodos |
 | `src/data/seed.ts` | Servicios, configuración por defecto y precios **de ejemplo** |
 | `src/pages/*` | Pantallas |
 

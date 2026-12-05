@@ -1,4 +1,4 @@
-import type { CatalogItem, Quote, QuoteLine, QuoteTotals, Settings, WorkReport } from '../types';
+import type { CatalogItem, LaborLine, Quote, QuoteLine, QuoteTotals, Settings, WorkReport } from '../types';
 import { uid } from './format';
 
 export const lineTotal = (l: QuoteLine) => (l.quantity || 0) * (l.unitPrice || 0);
@@ -46,6 +46,22 @@ export function findCatalogItem(catalog: CatalogItem[], kind: CatalogItem['kind'
   return catalog.find((c) => c.kind === kind && (normalize(c.name) === t || normalize(c.code) === t));
 }
 
+const isCounted = (l: LaborLine) => !!(l.role || l.catalogId) && l.workers > 0;
+
+/** Total de personas en las líneas de mano de obra diligenciadas. */
+export const crewSize = (labor: LaborLine[]) => labor.filter(isCounted).reduce((acc, l) => acc + l.workers, 0);
+
+/**
+ * Por seguridad (alturas / riesgo eléctrico) RT nunca envía a una sola persona: si la mano de obra suma menos
+ * que el mínimo, se completa la diferencia en la primera línea. Si no hay mano de obra (solo suministro), no cambia nada.
+ */
+export function enforceMinCrew(labor: LaborLine[], min: number): LaborLine[] {
+  const crew = crewSize(labor);
+  if (crew === 0 || crew >= min) return labor;
+  const first = labor.findIndex(isCounted);
+  return labor.map((l, i) => (i === first ? { ...l, workers: l.workers + (min - crew) } : l));
+}
+
 /** Convierte un informe de campo en una cotización con precios del catálogo. */
 export function quoteFromReport(report: WorkReport, catalog: CatalogItem[], settings: Settings, number: string): Quote {
   const toLine = (kind: CatalogItem['kind']) => (l: { catalogId?: string; description: string; unit: string; quantity: number }): QuoteLine => {
@@ -77,7 +93,7 @@ export function quoteFromReport(report: WorkReport, catalog: CatalogItem[], sett
     scope: report.description,
     materials: report.materials.filter((l) => l.description || l.catalogId).map(toLine('material')),
     equipment: report.equipment.filter((l) => l.description || l.catalogId).map(toLine('equipo')),
-    labor: report.labor
+    labor: enforceMinCrew(report.labor, settings.minCrew ?? 2)
       .filter((l) => l.role || l.catalogId)
       .map((l) => {
         const line = toLine('manoObra')({ catalogId: l.catalogId, description: l.role, unit: l.unit, quantity: l.workers * l.duration });

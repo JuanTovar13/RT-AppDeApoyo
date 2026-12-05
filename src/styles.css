@@ -117,6 +117,13 @@ textarea { resize: vertical; }
 .badge-cotizado, .badge-aprobada { background: #dff4e4; color: #1d6b33; }
 .badge-rechazada { background: var(--red-soft); color: var(--red-dark); }
 .alert { background: #fff3d6; border: 1px solid #f0d48a; color: #6b4a00; padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; }
+.alert.info { background: #e8f3ff; border-color: #b6d6f5; color: #17406b; }
+.alert p { margin: 0; }
+.alert ul { margin: 8px 0 0; padding-left: 20px; }
+.alert li + li { margin-top: 4px; }
+.ai-box { border-left: 4px solid var(--red); }
+.ai-box textarea { width: 100%; margin-bottom: 10px; }
+.ai-box .alert { margin: 12px 0 0; }
 .note { background: #fff; border-left: 4px solid var(--gray); padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
 
 /* ---------- Tabs ---------- */

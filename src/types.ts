@@ -128,6 +128,12 @@ export interface Settings {
   profitPct: number;
   ivaPct: number;
   validityDays: number;
+  /** Personal mínimo que va a cada instalación (trabajo en alturas / eléctrico: nunca uno solo). */
+  minCrew: number;
+  /** Webhook de n8n que interpreta el texto libre del técnico (vacío = función desactivada). */
+  aiWebhookUrl: string;
+  /** Token compartido con n8n; viaja en la cabecera X-RT-Token. */
+  aiWebhookToken: string;
   defaultConditions: string;
   nextReportNumber: number;
   nextQuoteNumber: number;

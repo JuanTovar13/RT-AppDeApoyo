@@ -1,20 +1,23 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store';
 import type { LaborLine, ReportLine, WorkReport } from '../types';
 import { today, uid } from '../utils/format';
 import { SERVICE_TYPES } from '../data/seed';
 import { CatalogInput } from '../components/CatalogInput';
 import { StatusBadge } from '../components/StatusBadge';
+import { crewSize, enforceMinCrew } from '../utils/calc';
+import { applyAiResult, interpretText } from '../utils/ai';
 
 const emptyLine = (unit = 'und'): ReportLine => ({ id: uid(), description: '', unit, quantity: 1 });
-const emptyLabor = (): LaborLine => ({ id: uid(), role: '', unit: 'hora', workers: 1, duration: 8 });
+const emptyLabor = (workers = 2): LaborLine => ({ id: uid(), role: '', unit: 'hora', workers, duration: 8 });
 
 export function ReportForm() {
   const { id } = useParams();
   const store = useStore();
   const navigate = useNavigate();
   const existing = store.reports.find((r) => r.id === id);
+  const minCrew = store.settings.minCrew ?? 2;
 
   const [r, setR] = useState<WorkReport>(
     () =>
@@ -34,21 +37,61 @@ export function ReportForm() {
         observations: '',
         materials: [emptyLine()],
         equipment: [emptyLine('día')],
-        labor: [emptyLabor()],
+        labor: [emptyLabor(minCrew)],
         status: 'borrador',
         createdAt: new Date().toISOString(),
       },
   );
+
+  const [aiText, setAiText] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMsg, setAiMsg] = useState<{ ok: boolean; text: string; notes: string[] } | null>(null);
 
   if (id && !existing) return <p>Informe no encontrado.</p>;
 
   const set = <K extends keyof WorkReport>(k: K, v: WorkReport[K]) => setR((p) => ({ ...p, [k]: v }));
   const locked = r.status === 'cotizado';
 
+  const crew = crewSize(r.labor);
+  const crewShort = crew > 0 && crew < minCrew;
+
   const save = (status: WorkReport['status']) => {
     if (!r.client.trim()) return alert('Indique el cliente.');
-    store.upsertReport({ ...r, status });
+    let labor = r.labor;
+    if (status === 'enviado' && crewShort) {
+      const ok = confirm(
+        `La mano de obra suma ${crew} trabajador${crew === 1 ? '' : 'es'}. Por seguridad (alturas / riesgo eléctrico) cada instalación lleva mínimo ${minCrew}.
+
+¿Ajustar a ${minCrew} y continuar?`,
+      );
+      if (!ok) return false;
+      labor = enforceMinCrew(labor, minCrew);
+    }
+    store.upsertReport({ ...r, labor, status });
     return true;
+  };
+
+  const interpret = async () => {
+    if (!aiText.trim()) return;
+    setAiBusy(true);
+    setAiMsg(null);
+    try {
+      const ai = await interpretText(aiText, store.settings, store.catalog);
+      const { report, notes, added } = applyAiResult(r, ai, store.catalog, minCrew);
+      setR(report);
+      const total = added.materiales + added.equipos + added.manoObra;
+      setAiMsg({
+        ok: total > 0,
+        text: total
+          ? `Se agregaron ${added.materiales} material(es), ${added.equipos} equipo(s) y ${added.manoObra} línea(s) de mano de obra. Revise todo antes de enviar.`
+          : 'El asistente no encontró materiales, equipos ni mano de obra en el texto.',
+        notes,
+      });
+    } catch (e) {
+      setAiMsg({ ok: false, text: (e as Error).message, notes: [] });
+    } finally {
+      setAiBusy(false);
+    }
   };
 
   const updateLine = (key: 'materials' | 'equipment', lineId: string, patch: Partial<ReportLine>) =>
@@ -119,6 +162,48 @@ export function ReportForm() {
         <div className="alert">Este informe ya fue cotizado. Los cambios aquí no modifican la cotización generada.</div>
       )}
 
+      {!locked && (
+        <section className="card ai-box">
+          <h2>Describir el trabajo con IA</h2>
+          {store.settings.aiWebhookUrl ? (
+            <>
+              <p className="muted">
+                Escriba o dicte en un solo texto lo que vio en sitio: cliente, trabajos, materiales con cantidades, equipos y personal. El
+                asistente llena las listas de abajo para que las revise.
+              </p>
+              <textarea
+                rows={5}
+                value={aiText}
+                disabled={aiBusy}
+                placeholder="Ej.: Cliente Industrias Ejemplo, bodega en Bogotá. Tirar 120 m de cable 12, un tablero de 12 circuitos y 6 tomas dobles. Escalera dieléctrica 3 días. Técnico y ayudante, 2 días."
+                onChange={(e) => setAiText(e.target.value)}
+              />
+              <div className="row">
+                <button className="btn dark" disabled={aiBusy || !aiText.trim()} onClick={interpret}>
+                  {aiBusy ? 'Interpretando…' : '✨ Interpretar y llenar'}
+                </button>
+              </div>
+              {aiMsg && (
+                <div className={aiMsg.ok ? 'alert info' : 'alert'}>
+                  <p>{aiMsg.text}</p>
+                  {aiMsg.notes.length > 0 && (
+                    <ul>
+                      {aiMsg.notes.map((n, i) => (
+                        <li key={i}>{n}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="muted">
+              Para llenar el informe desde un solo texto, configure el asistente en <Link to="/configuracion">Configuración</Link>.
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="card">
         <h2>Datos generales</h2>
         <div className="grid">
@@ -185,6 +270,11 @@ export function ReportForm() {
 
       <section className="card">
         <h2>Mano de obra</h2>
+        {crewShort && (
+          <div className="alert">
+            Hay {crew} trabajador{crew === 1 ? '' : 'es'} y cada instalación lleva mínimo {minCrew} (trabajo en alturas / riesgo eléctrico). Al enviar el informe se ajustará.
+          </div>
+        )}
         <table className="table edit">
           <thead>
             <tr>
@@ -229,7 +319,7 @@ export function ReportForm() {
           <tfoot>
             <tr>
               <td colSpan={5}>
-                <button className="btn sm" onClick={() => set('labor', [...r.labor, emptyLabor()])}>
+                <button className="btn sm" onClick={() => set('labor', [...r.labor, emptyLabor(r.labor.some((l) => l.workers > 0) ? 1 : minCrew)])}>
                   + Agregar
                 </button>
               </td>

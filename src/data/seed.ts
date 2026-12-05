@@ -24,6 +24,9 @@ export const DEFAULT_SETTINGS: Settings = {
   profitPct: 10,
   ivaPct: 19,
   validityDays: 30,
+  minCrew: 2,
+  aiWebhookUrl: '',
+  aiWebhookToken: '',
   defaultConditions: [
     'Forma de pago: 50% de anticipo y 50% contra entrega.',
     'Los precios están expresados en pesos colombianos (COP).',

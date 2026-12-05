@@ -33,6 +33,21 @@ export function SettingsPage() {
     }
   };
 
+  const saveButton = (
+    <div className="actions">
+      {saved && <span className="muted">✓ Guardado</span>}
+      <button
+        className="btn primary"
+        onClick={() => {
+          store.saveSettings(s);
+          setSaved(true);
+        }}
+      >
+        Guardar configuración
+      </button>
+    </div>
+  );
+
   return (
     <div>
       <header className="page-head">
@@ -91,6 +106,10 @@ export function SettingsPage() {
             <input type="number" value={s.validityDays} onChange={(e) => set('validityDays', +e.target.value)} />
           </label>
           <label>
+            Trabajadores mínimos por instalación
+            <input type="number" min={1} value={s.minCrew} onChange={(e) => set('minCrew', Math.max(1, +e.target.value))} />
+          </label>
+          <label>
             IVA %
             <input type="number" step="any" value={s.ivaPct} onChange={(e) => set('ivaPct', +e.target.value)} />
           </label>
@@ -115,18 +134,31 @@ export function SettingsPage() {
             <textarea rows={5} value={s.defaultConditions} onChange={(e) => set('defaultConditions', e.target.value)} />
           </label>
         </div>
-        <div className="actions">
-          {saved && <span className="muted">✓ Guardado</span>}
-          <button
-            className="btn primary"
-            onClick={() => {
-              store.saveSettings(s);
-              setSaved(true);
-            }}
-          >
-            Guardar configuración
-          </button>
+        {saveButton}
+      </section>
+
+      <section className="card">
+        <h2>Asistente de IA (n8n)</h2>
+        <p className="muted">
+          Permite que el técnico describa el trabajo en un solo texto y la IA llene las listas del informe. Requiere el flujo de n8n
+          incluido en la carpeta <code>n8n/</code> del proyecto. Deje la URL vacía para ocultar la función.
+        </p>
+        <div className="grid">
+          <label className="span4">
+            URL del webhook
+            <input
+              type="url"
+              placeholder="https://su-n8n.example.com/webhook/rt-interpretar"
+              value={s.aiWebhookUrl}
+              onChange={(e) => set('aiWebhookUrl', e.target.value.trim())}
+            />
+          </label>
+          <label className="span2">
+            Token de acceso
+            <input type="password" autoComplete="off" value={s.aiWebhookToken} onChange={(e) => set('aiWebhookToken', e.target.value.trim())} />
+          </label>
         </div>
+        {saveButton}
       </section>
 
       <section className="card">
