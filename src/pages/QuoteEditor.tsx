@@ -2,18 +2,21 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../store';
 import type { CatalogKind, Quote, QuoteLine, Settings } from '../types';
-import { computeTotals, lineTotal } from '../utils/calc';
+import { computeTotals, lineTotal, priceFromCost } from '../utils/calc';
 import { money, uid } from '../utils/format';
 const downloadQuotePdf = async (q: Quote, s: Settings) => (await import('../utils/pdf')).downloadQuotePdf(q, s);
 import { CatalogInput } from '../components/CatalogInput';
 import { BRANDS } from '../data/seed';
 
-type Section = 'materials' | 'equipment' | 'labor';
-const SECTIONS: { key: Section; kind: CatalogKind; title: string }[] = [
-  { key: 'materials', kind: 'material', title: 'Materiales' },
-  { key: 'equipment', kind: 'equipo', title: 'Equipos y herramientas' },
-  { key: 'labor', kind: 'manoObra', title: 'Mano de obra' },
+type Section = 'equipment' | 'materials' | 'labor' | 'travel';
+/** Secciones en el orden de las cotizaciones de RT */
+const SECTIONS: { key: Section; kind: CatalogKind; title: string; hint?: string; unit: string }[] = [
+  { key: 'equipment', kind: 'equipo', title: 'Equipos', unit: 'und' },
+  { key: 'materials', kind: 'material', title: 'Materiales eléctricos', unit: 'und' },
+  { key: 'labor', kind: 'manoObra', title: 'Mano de obra', unit: 'servicio' },
+  { key: 'travel', kind: 'viaje', title: 'Gastos de viaje', hint: 'Exentos de IVA y sin descuento', unit: 'und' },
 ];
+const sectionOf = (kind: CatalogKind) => SECTIONS.find((x) => x.kind === kind)!.key;
 
 export function QuoteEditor() {
   const { id } = useParams();
@@ -36,10 +39,26 @@ export function QuoteEditor() {
   };
   const t = computeTotals(q);
   const report = q.reportId ? store.reports.find((r) => r.id === q.reportId) : undefined;
-  const missingPrices = [...q.materials, ...q.equipment, ...q.labor].filter((l) => !l.unitPrice).length;
+  const lines = (key: Section) => q[key] ?? [];
+  const missingPrices = SECTIONS.flatMap(({ key }) => lines(key)).filter((l) => !l.unitPrice).length;
+  const margin = q.marginPct ?? store.settings.marginPct ?? 40;
 
   const updateLine = (key: Section, lineId: string, patch: Partial<QuoteLine>) =>
-    set(key, q[key].map((l) => (l.id === lineId ? { ...l, ...patch } : l)));
+    set(key, lines(key).map((l) => (l.id === lineId ? { ...l, ...patch } : l)));
+
+  // al cambiar el margen se recalculan los precios de las líneas que tienen costo
+  const setMargin = (m: number) => {
+    setQ((p) => {
+      if (!p) return p;
+      const next: Quote = { ...p, marginPct: m };
+      for (const { key } of SECTIONS) {
+        const ls = p[key];
+        if (ls) next[key] = ls.map((l) => (l.cost ? { ...l, unitPrice: priceFromCost(l.cost, m) } : l));
+      }
+      return next;
+    });
+    setDirty(true);
+  };
 
   const saveToCatalog = (kind: CatalogKind, l: QuoteLine) => {
     const existing = l.catalogId ? store.catalog.find((c) => c.id === l.catalogId) : undefined;
@@ -52,7 +71,7 @@ export function QuoteEditor() {
       unit: l.unit,
       price: l.unitPrice,
     });
-    if (!existing) updateLine(kind === 'material' ? 'materials' : kind === 'equipo' ? 'equipment' : 'labor', l.id, { catalogId: newId });
+    if (!existing) updateLine(sectionOf(kind), l.id, { catalogId: newId });
   };
 
   const save = () => {
@@ -165,11 +184,13 @@ export function QuoteEditor() {
         </div>
       </section>
 
-      {SECTIONS.map(({ key, kind, title }) => (
+      {SECTIONS.map(({ key, kind, title, hint, unit }, i) => (
         <section className="card" key={key}>
           <div className="card-head">
-            <h2>{title}</h2>
-            <span className="subtotal">{money(t[key === 'materials' ? 'materials' : key === 'equipment' ? 'equipment' : 'labor'])}</span>
+            <h2>
+              {i + 1}. {title} {hint && <small className="muted">· {hint}</small>}
+            </h2>
+            <span className="subtotal">{money(t[key])}</span>
           </div>
           <table className="table edit">
             <thead>
@@ -177,7 +198,10 @@ export function QuoteEditor() {
                 <th>Descripción</th>
                 <th style={{ width: 80 }}>Unidad</th>
                 <th style={{ width: 90 }}>Cant.</th>
-                <th style={{ width: 140 }}>Vr. unitario</th>
+                <th style={{ width: 120 }} title={`Costo de compra: el precio se calcula con el margen (${margin} %). No sale en el PDF.`}>
+                  Costo
+                </th>
+                <th style={{ width: 130 }}>Vr. unitario</th>
                 <th style={{ width: 130 }} className="right">
                   Vr. total
                 </th>
@@ -185,7 +209,7 @@ export function QuoteEditor() {
               </tr>
             </thead>
             <tbody>
-              {q[key].map((l) => (
+              {lines(key).map((l) => (
                 <tr key={l.id} className={l.unitPrice ? '' : 'missing'}>
                   <td className="c-full c-pad2">
                     <CatalogInput
@@ -207,6 +231,19 @@ export function QuoteEditor() {
                   <td data-label="Cant.">
                     <input type="number" min={0} step="any" value={l.quantity} onChange={(e) => updateLine(key, l.id, { quantity: +e.target.value })} />
                   </td>
+                  <td data-label="Costo">
+                    <input
+                      type="number"
+                      min={0}
+                      step="any"
+                      placeholder="—"
+                      value={l.cost ?? ''}
+                      onChange={(e) => {
+                        const cost = e.target.value === '' ? undefined : +e.target.value;
+                        updateLine(key, l.id, cost ? { cost, unitPrice: priceFromCost(cost, margin) } : { cost: undefined });
+                      }}
+                    />
+                  </td>
                   <td data-label="Vr. unitario">
                     <input type="number" min={0} step="any" value={l.unitPrice} onChange={(e) => updateLine(key, l.id, { unitPrice: +e.target.value })} />
                   </td>
@@ -215,7 +252,7 @@ export function QuoteEditor() {
                     <button className="btn ghost sm" title="Guardar precio en el catálogo" disabled={!l.unitPrice || !l.description} onClick={() => saveToCatalog(kind, l)}>
                       💾
                     </button>
-                    <button className="btn ghost sm" title="Quitar" onClick={() => set(key, q[key].filter((x) => x.id !== l.id))}>
+                    <button className="btn ghost sm" title="Quitar" onClick={() => set(key, lines(key).filter((x) => x.id !== l.id))}>
                       ✕
                     </button>
                   </td>
@@ -224,11 +261,8 @@ export function QuoteEditor() {
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={6}>
-                  <button
-                    className="btn sm"
-                    onClick={() => set(key, [...q[key], { id: uid(), description: '', unit: kind === 'manoObra' ? 'hora' : kind === 'equipo' ? 'día' : 'und', quantity: 1, unitPrice: 0 }])}
-                  >
+                <td colSpan={7}>
+                  <button className="btn sm" onClick={() => set(key, [...lines(key), { id: uid(), description: '', unit, quantity: 1, unitPrice: 0 }])}>
                     + Agregar ítem
                   </button>
                 </td>
@@ -245,9 +279,17 @@ export function QuoteEditor() {
             <label className="span2">
               Esquema
               <select value={q.taxMode} onChange={(e) => set('taxMode', e.target.value as Quote['taxMode'])}>
+                <option value="iva">IVA sobre el subtotal (formato RT)</option>
                 <option value="aiu">AIU (IVA sobre la utilidad)</option>
-                <option value="iva">IVA sobre el total</option>
               </select>
+            </label>
+            <label>
+              Descuento %
+              <input type="number" min={0} max={100} step="any" value={q.discountPct ?? 0} onChange={(e) => set('discountPct', +e.target.value)} />
+            </label>
+            <label title="Precio = costo ÷ (1 − margen). 40 % equivale a costo ÷ 0,6.">
+              Margen sobre costo %
+              <input type="number" min={0} max={99} step="any" value={margin} onChange={(e) => setMargin(+e.target.value)} />
             </label>
             {q.taxMode === 'aiu' && (
               <>
@@ -261,7 +303,7 @@ export function QuoteEditor() {
                 </label>
               </>
             )}
-            <label>
+            <label title={q.taxMode === 'iva' ? 'Normalmente 0: la ganancia ya va en el precio de cada ítem' : undefined}>
               Utilidad %
               <input type="number" step="any" value={q.profitPct} onChange={(e) => set('profitPct', +e.target.value)} />
             </label>
@@ -270,12 +312,12 @@ export function QuoteEditor() {
               <input type="number" step="any" value={q.ivaPct} onChange={(e) => set('ivaPct', +e.target.value)} />
             </label>
             <label className="span2">
-              Elaborado por
+              Asesor
               <input value={q.preparedBy} onChange={(e) => set('preparedBy', e.target.value)} />
             </label>
             <label className="span4">
-              Condiciones comerciales
-              <textarea rows={5} value={q.conditions} onChange={(e) => set('conditions', e.target.value)} />
+              Notas importantes (una por línea)
+              <textarea rows={6} value={q.conditions} onChange={(e) => set('conditions', e.target.value)} />
             </label>
           </div>
         </section>
@@ -283,14 +325,20 @@ export function QuoteEditor() {
         <section className="card totals">
           <h2>Resumen</h2>
           <dl>
-            <dt>Materiales</dt>
-            <dd>{money(t.materials)}</dd>
-            <dt>Equipos y herramientas</dt>
+            <dt>Equipos</dt>
             <dd>{money(t.equipment)}</dd>
+            <dt>Materiales eléctricos</dt>
+            <dd>{money(t.materials)}</dd>
             <dt>Mano de obra</dt>
             <dd>{money(t.labor)}</dd>
-            <dt className="strong">Costo directo</dt>
+            <dt className="strong">Subtotal</dt>
             <dd className="strong">{money(t.direct)}</dd>
+            {t.discount > 0 && (
+              <>
+                <dt>Descuento ({q.discountPct}%)</dt>
+                <dd>− {money(t.discount)}</dd>
+              </>
+            )}
             {q.taxMode === 'aiu' && (
               <>
                 <dt>Administración ({q.adminPct}%)</dt>
@@ -299,12 +347,26 @@ export function QuoteEditor() {
                 <dd>{money(t.contingency)}</dd>
               </>
             )}
-            <dt>Utilidad ({q.profitPct}%)</dt>
-            <dd>{money(t.profit)}</dd>
-            <dt className="strong">Subtotal</dt>
-            <dd className="strong">{money(t.subtotal)}</dd>
+            {(q.taxMode === 'aiu' || t.profit > 0) && (
+              <>
+                <dt>Utilidad ({q.profitPct}%)</dt>
+                <dd>{money(t.profit)}</dd>
+              </>
+            )}
+            {(t.discount > 0 || t.profit > 0 || q.taxMode === 'aiu') && (
+              <>
+                <dt className="strong">Subtotal</dt>
+                <dd className="strong">{money(t.subtotal)}</dd>
+              </>
+            )}
             <dt>IVA {q.ivaPct}%{q.taxMode === 'aiu' ? ' s/ utilidad' : ''}</dt>
             <dd>{money(t.iva)}</dd>
+            {t.travel > 0 && (
+              <>
+                <dt>Gastos de viaje (exentos)</dt>
+                <dd>{money(t.travel)}</dd>
+              </>
+            )}
           </dl>
           <div className="grand">
             <span>TOTAL</span>

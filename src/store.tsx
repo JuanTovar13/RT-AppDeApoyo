@@ -16,7 +16,7 @@ import { db } from './firebase';
 import { useAuth } from './auth';
 import type { CatalogItem, Quote, Settings, UserProfile, WorkReport } from './types';
 import { DEFAULT_SETTINGS, SEED_CATALOG } from './data/seed';
-import { padNumber, today, uid } from './utils/format';
+import { padNumber, quoteNumber, today, uid } from './utils/format';
 import { quoteFromReport } from './utils/calc';
 
 /**
@@ -241,7 +241,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         let reportNo = c.report ?? 0;
         const number = report.number || padNumber('INF', ++reportNo);
         const quoteNo = (c.quote ?? 0) + 1;
-        const q = quoteFromReport({ ...report, number }, catalog, settings, padNumber('COT', quoteNo));
+        const q = quoteFromReport({ ...report, number }, catalog, settings, quoteNumber(quoteNo));
         tx.set(ref('quotes', q.id), q);
         tx.update(rs.ref, { status: 'cotizado', quoteId: q.id, number });
         tx.set(countersRef, { report: reportNo, quote: quoteNo }, { merge: true });
@@ -254,7 +254,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const quoteNo = (c.quote ?? 0) + 1;
         const q: Quote = {
           id: uid(),
-          number: padNumber('COT', quoteNo),
+          number: quoteNumber(quoteNo),
           date: today(),
           validityDays: settings.validityDays,
           client: '',
@@ -268,6 +268,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           materials: [],
           equipment: [],
           labor: [],
+          travel: [],
+          discountPct: settings.discountPct ?? 0,
+          marginPct: settings.marginPct ?? 40,
           taxMode: settings.taxMode,
           adminPct: settings.adminPct,
           contingencyPct: settings.contingencyPct,

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useStore } from '../store';
+import { quoteNumber } from '../utils/format';
 import type { Settings, UserProfile } from '../types';
 
 export function SettingsPage() {
@@ -132,9 +133,17 @@ export function SettingsPage() {
           <label className="span2">
             Esquema de impuestos
             <select value={s.taxMode} onChange={(e) => set('taxMode', e.target.value as Settings['taxMode'])}>
+              <option value="iva">IVA sobre el subtotal (formato RT)</option>
               <option value="aiu">AIU (IVA sobre la utilidad)</option>
-              <option value="iva">IVA sobre el total</option>
             </select>
+          </label>
+          <label>
+            Descuento %
+            <input type="number" min={0} max={100} step="any" value={s.discountPct ?? 0} onChange={(e) => set('discountPct', +e.target.value)} />
+          </label>
+          <label title="Precio = costo ÷ (1 − margen). 40 % equivale a costo ÷ 0,6.">
+            Margen sobre costo %
+            <input type="number" min={0} max={99} step="any" value={s.marginPct ?? 40} onChange={(e) => set('marginPct', +e.target.value)} />
           </label>
           <label>
             Validez (días)
@@ -163,9 +172,10 @@ export function SettingsPage() {
           <label>
             Próximo n.º de cotización
             <input type="number" min={1} value={s.nextQuoteNumber} onChange={(e) => set('nextQuoteNumber', +e.target.value)} />
+            <small className="muted">Saldrá como {quoteNumber(s.nextQuoteNumber || 1)}</small>
           </label>
           <label className="span4">
-            Condiciones comerciales por defecto
+            Notas importantes por defecto (una por línea)
             <textarea rows={5} value={s.defaultConditions} onChange={(e) => set('defaultConditions', e.target.value)} />
           </label>
         </div>

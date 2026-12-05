@@ -36,7 +36,7 @@ export function ReportForm() {
         description: '',
         observations: '',
         materials: [emptyLine()],
-        equipment: [emptyLine('día')],
+        equipment: [emptyLine()],
         labor: [emptyLabor(minCrew)],
         status: 'borrador',
         createdAt: new Date().toISOString(),
@@ -123,9 +123,9 @@ export function ReportForm() {
     <table className="table edit">
       <thead>
         <tr>
-          <th>Descripción {kind === 'material' ? 'del material' : 'del equipo / herramienta'}</th>
+          <th>Descripción {kind === 'material' ? 'del material' : 'del equipo'}</th>
           <th style={{ width: 90 }}>Unidad</th>
-          <th style={{ width: 100 }}>{kind === 'equipo' ? 'Cant. (tiempo)' : 'Cantidad'}</th>
+          <th style={{ width: 100 }}>Cantidad</th>
           <th style={{ width: 40 }} />
         </tr>
       </thead>
@@ -144,7 +144,7 @@ export function ReportForm() {
             <td data-label="Unidad">
               <input value={l.unit} onChange={(e) => updateLine(key, l.id, { unit: e.target.value })} />
             </td>
-            <td data-label={kind === 'equipo' ? 'Cant. (tiempo)' : 'Cantidad'}>
+            <td data-label="Cantidad">
               <input type="number" min={0} step="any" value={l.quantity} onChange={(e) => updateLine(key, l.id, { quantity: +e.target.value })} />
             </td>
             <td className="c-del">
@@ -295,7 +295,8 @@ export function ReportForm() {
       </section>
 
       <section className="card">
-        <h2>Materiales</h2>
+        <h2>Equipos</h2>
+        <p className="muted">Lo que se suministra e instala: cámaras, grabadores, discos, barreras, paneles…</p>
         {otherBrand.length > 0 && (
           <div className="alert">
             <p>El proyecto es {r.brand}, pero hay ítems de otra marca:</p>
@@ -306,12 +307,12 @@ export function ReportForm() {
             </ul>
           </div>
         )}
-        {linesTable('materials', 'material', 'und')}
+        {linesTable('equipment', 'equipo', 'und')}
       </section>
 
       <section className="card">
-        <h2>Equipos y herramientas</h2>
-        {linesTable('equipment', 'equipo', 'día')}
+        <h2>Materiales eléctricos</h2>
+        {linesTable('materials', 'material', 'und')}
       </section>
 
       <section className="card">

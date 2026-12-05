@@ -19,15 +19,17 @@ y el uso con emuladores están en [`FIREBASE.md`](FIREBASE.md). La app está pub
 ## Flujo
 
 1. **Informe de campo** (`Informes de campo → Nuevo`): datos del cliente, descripción, y
-   las cantidades de materiales, equipos y mano de obra. Los ítems se eligen del catálogo
+   las cantidades de equipos, materiales eléctricos y mano de obra. Los ítems se eligen del catálogo
    (autocompletado) o se escriben libremente.
 2. **Enviar a oficina** o **Guardar y generar cotización**.
-3. **Cotización**: los precios se llenan desde el catálogo. Los ítems sin precio quedan
-   resaltados; el botón 💾 guarda ese precio en el catálogo para la próxima vez.
-4. **Cálculo**: costo directo = materiales + equipos + mano de obra, y luego
-   - **AIU**: Administración + Imprevistos + Utilidad, con IVA solo sobre la utilidad, o
-   - **IVA**: utilidad opcional + IVA sobre el subtotal.
-5. **⬇ Descargar PDF**.
+3. **Cotización**, con las secciones de las cotizaciones de RT: **1. Equipos** (lo que se suministra e
+   instala), **2. Materiales eléctricos**, **3. Mano de obra** y **4. Gastos de viaje**. Los precios se llenan
+   desde el catálogo; los ítems sin precio quedan resaltados y el botón 💾 guarda el precio en el catálogo.
+   Si se escribe el **costo** de compra, el precio se calcula con el margen (40 % = costo ÷ 0,6).
+4. **Cálculo** (formato RT): subtotal = equipos + materiales + mano de obra − descuento %; IVA 19 % sobre el
+   subtotal; los gastos de viaje se suman al final, exentos de IVA. Sigue disponible el esquema **AIU**.
+   El total siempre incluye todas las líneas: no hay rangos de suma que se queden cortos como en Excel.
+5. **⬇ Descargar PDF**: numeración `275-DIC-2026`, ítems 1.1, 1.2…, totales por sección y notas importantes.
 
 **Marcas (Dahua / Hikvision):** cada ítem del catálogo puede tener marca. El informe y la cotización tienen el campo
 *Marca de equipos*: al elegir una, solo se sugieren sus productos y los genéricos (cable, tubería, mano de obra), y la

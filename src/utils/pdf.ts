@@ -69,7 +69,7 @@ export async function downloadQuotePdf(q: Quote, s: Settings) {
   doc.text('COTIZACIÓN', bx + 27.5, 23.5, { align: 'center' });
   doc.setTextColor(30);
   doc.setFontSize(10);
-  doc.text(q.number, bx + 27.5, 32, { align: 'center' });
+  doc.text(`COT. No ${q.number}`, bx + 27.5, 32, { align: 'center' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.text(`Fecha: ${fmtDate(q.date)}`, bx + 27.5, 37.5, { align: 'center' });
@@ -86,10 +86,10 @@ export async function downloadQuotePdf(q: Quote, s: Settings) {
     columnStyles: { 0: { fontStyle: 'bold', cellWidth: 28, fillColor: LIGHT }, 2: { fontStyle: 'bold', cellWidth: 28, fillColor: LIGHT } },
     head: [[{ content: 'DATOS DEL CLIENTE', colSpan: 4 }]],
     body: [
-      ['Cliente', q.client, 'NIT / CC', q.clientNit],
-      ['Contacto', q.contact, 'Teléfono', q.phone],
+      ['Señor(es)', q.client, 'NIT / CC', q.clientNit],
+      ['Atte.', q.contact, 'Teléfono', q.phone],
       ['Dirección', q.address, 'Ciudad', q.city],
-      ['Asunto', { content: q.subject, colSpan: 3 }],
+      ['Ref.', { content: q.subject, colSpan: 3 }],
       ...(q.reportNumber ? [['Informe ref.', { content: q.reportNumber, colSpan: 3 }]] : []),
     ],
   });
@@ -109,8 +109,13 @@ export async function downloadQuotePdf(q: Quote, s: Settings) {
   }
 
   // ---------- Secciones de costos ----------
-  const section = (title: string, lines: QuoteLine[], subtotal: number) => {
+  // Cada sección con ítems se numera como en las cotizaciones de RT: ITEM 1, líneas 1.1, 1.2…
+  let itemNo = 0;
+  const qty = (l: QuoteLine) => num(l.quantity) + (l.unit && !/^(und|un|servicio)$/i.test(l.unit) ? ` ${l.unit}` : '');
+  const section = (title: string, lines: QuoteLine[] | undefined, subtotal: number) => {
+    lines = (lines ?? []).filter((l) => l.description.trim() || l.unitPrice);
     if (!lines.length) return;
+    const n = ++itemNo;
     autoTable(doc, {
       startY: y,
       margin: { left: M, right: M },
@@ -119,61 +124,83 @@ export async function downloadQuotePdf(q: Quote, s: Settings) {
       headStyles: { fillColor: RED, textColor: 255 },
       footStyles: { fillColor: LIGHT, textColor: 30, fontStyle: 'bold' },
       columnStyles: {
-        0: { cellWidth: 10, halign: 'center' },
-        2: { cellWidth: 16, halign: 'center' },
-        3: { cellWidth: 18, halign: 'right' },
-        4: { cellWidth: 30, halign: 'right' },
-        5: { cellWidth: 32, halign: 'right' },
+        0: { cellWidth: 12, halign: 'center' },
+        2: { cellWidth: 30, halign: 'right' },
+        3: { cellWidth: 20, halign: 'right' },
+        4: { cellWidth: 32, halign: 'right' },
       },
       head: [
-        [{ content: title, colSpan: 6, styles: { halign: 'left', fontSize: 9.5 } }],
-        ['#', 'Descripción', 'Unidad', 'Cant.', 'Vr. unitario', 'Vr. total'],
+        [{ content: `ITEM ${n}   ${title}`, colSpan: 5, styles: { halign: 'left', fontSize: 9.5 } }],
+        ['Ítem', 'Descripción', 'Vlr. unit.', 'Cant.', 'Valor total'],
       ],
       didParseCell: (d) => {
-        if (d.section === 'head' && d.row.index === 1) d.cell.styles.halign = d.column.index >= 3 ? 'right' : d.column.index === 1 ? 'left' : 'center';
+        if (d.section === 'head' && d.row.index === 1) d.cell.styles.halign = d.column.index >= 2 ? 'right' : d.column.index === 1 ? 'left' : 'center';
       },
-      body: lines.map((l, i) => [String(i + 1), l.description, l.unit, num(l.quantity), money(l.unitPrice), money(lineTotal(l))]),
-      foot: [[{ content: `Subtotal ${title.toLowerCase()}`, colSpan: 5, styles: { halign: 'right' } }, { content: money(subtotal), styles: { halign: 'right' } }]],
+      body: lines.map((l, i) => [`${n}.${i + 1}`, l.description, money(l.unitPrice), qty(l), money(lineTotal(l))]),
+      foot: [[{ content: `TOTAL ${title}`, colSpan: 4, styles: { halign: 'right' } }, { content: money(subtotal), styles: { halign: 'right' } }]],
     });
     y = (doc.lastAutoTable?.finalY ?? y) + 4;
   };
 
-  section('MATERIALES', q.materials, t.materials);
-  section('EQUIPOS Y HERRAMIENTAS', q.equipment, t.equipment);
+  section('EQUIPOS', q.equipment, t.equipment);
+  section('MATERIALES ELÉCTRICOS', q.materials, t.materials);
   section('MANO DE OBRA', q.labor, t.labor);
+  section('GASTOS DE VIAJE', q.travel, t.travel);
 
-  // ---------- Resumen ----------
-  const summary: [string, string][] = [
-    ['Materiales', money(t.materials)],
-    ['Equipos y herramientas', money(t.equipment)],
-    ['Mano de obra', money(t.labor)],
-    ['Costo directo', money(t.direct)],
-  ];
+  // ---------- Resumen (mismo orden que las cotizaciones de RT) ----------
+  const summary: [string, string][] = [['SUBTOTAL', money(t.direct)]];
+  // la fuente del PDF no trae el signo «−»: se usa el guion normal
+  if (t.discount > 0) summary.push([`DESCUENTO ${q.discountPct}%`, '- ' + money(t.discount)]);
   if (q.taxMode === 'aiu') {
     summary.push(
       [`Administración (${q.adminPct}%)`, money(t.admin)],
       [`Imprevistos (${q.contingencyPct}%)`, money(t.contingency)],
       [`Utilidad (${q.profitPct}%)`, money(t.profit)],
-      ['Subtotal', money(t.subtotal)],
+      ['SUBTOTAL', money(t.subtotal)],
       [`IVA ${q.ivaPct}% sobre utilidad`, money(t.iva)],
     );
   } else {
-    if (q.profitPct) summary.push([`Utilidad (${q.profitPct}%)`, money(t.profit)]);
-    summary.push(['Subtotal', money(t.subtotal)], [`IVA (${q.ivaPct}%)`, money(t.iva)]);
+    if (t.profit > 0) summary.push([`Utilidad (${q.profitPct}%)`, money(t.profit)]);
+    if (t.discount > 0 || t.profit > 0) summary.push(['SUBTOTAL', money(t.subtotal)]);
+    summary.push([`IVA ${q.ivaPct}%`, money(t.iva)]);
   }
+  if (t.travel > 0) summary.push(['GASTOS DE VIAJE (EXENTOS)', money(t.travel)]);
 
-  if (y > H - 75) {
+  // Notas importantes a la izquierda de los totales, como en las cotizaciones de RT
+  const SUM_W = 90;
+  const notesW = W - 2 * M - SUM_W - 6;
+  const notes = q.conditions
+    .split('\n')
+    .map((l) => l.trim().replace(/^\*+\s*/, ''))
+    .filter(Boolean)
+    .map((l) => `** ${l}`)
+    .join('\n');
+  doc.setFontSize(8);
+  const noteLines: string[] = notes ? doc.splitTextToSize(notes, notesW) : [];
+  const notesH = noteLines.length ? 5 + noteLines.length * 3.5 : 0;
+  const summaryH = (summary.length + 1) * 6.8;
+  if (y + Math.max(notesH, summaryH) > H - 18) {
     doc.addPage();
     y = 20;
   }
+  const blockTop = y;
+  if (noteLines.length) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...RED);
+    doc.text('NOTAS IMPORTANTES', M, y + 3);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(40);
+    doc.text(noteLines, M, y + 8);
+  }
   autoTable(doc, {
     startY: y,
-    margin: { left: W - M - 90, right: M },
+    margin: { left: W - M - SUM_W, right: M },
     tableWidth: 90,
     theme: 'grid',
     styles: { fontSize: 9, cellPadding: 1.8, lineColor: [210, 210, 210] },
     columnStyles: { 0: { fontStyle: 'bold', fillColor: LIGHT }, 1: { halign: 'right' } },
-    head: [[{ content: 'RESUMEN', colSpan: 2, styles: { fillColor: GRAY, textColor: 255 } }]],
     body: summary,
     foot: [['TOTAL', money(t.total)]],
     footStyles: { fillColor: RED, textColor: 255, fontStyle: 'bold', fontSize: 10.5 },
@@ -181,39 +208,21 @@ export async function downloadQuotePdf(q: Quote, s: Settings) {
       if (d.section === 'foot' && d.column.index === 1) d.cell.styles.halign = 'right';
     },
   });
-  y = (doc.lastAutoTable?.finalY ?? y) + 8;
-
-  // ---------- Condiciones ----------
-  if (q.conditions.trim()) {
-    const lines = doc.splitTextToSize(q.conditions, W - 2 * M);
-    if (y + lines.length * 3.8 + 30 > H - 15) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.setTextColor(...RED);
-    doc.text('CONDICIONES COMERCIALES', M, y);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(40);
-    doc.text(lines, M, y + 5);
-    y += 5 + lines.length * 3.8 + 6;
-  }
+  y = Math.max(doc.lastAutoTable?.finalY ?? y, blockTop + notesH) + 4;
 
   // ---------- Firma ----------
-  if (y > H - 35) {
+  if (y > H - 32) {
     doc.addPage();
-    y = 25;
+    y = 15;
   }
-  y += 12;
+  y += 10;
   doc.setDrawColor(120);
   doc.setLineWidth(0.3);
   doc.line(M, y, M + 70, y);
   doc.setFontSize(8.5);
   doc.setTextColor(40);
   doc.setFont('helvetica', 'bold');
-  doc.text(q.preparedBy || 'Elaborado por', M, y + 4.5);
+  doc.text(q.preparedBy ? `ASESOR: ${q.preparedBy}` : 'ASESOR', M, y + 4.5);
   doc.setFont('helvetica', 'normal');
   doc.text(s.companyName, M, y + 8.5);
 

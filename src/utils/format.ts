@@ -28,3 +28,11 @@ export const addDays = (iso: string, days: number) => {
 
 export const padNumber = (prefix: string, n: number) =>
   `${prefix}-${new Date().getFullYear()}-${String(n).padStart(4, '0')}`;
+
+const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+
+/** Número de cotización con el formato que RT ya usa: 275-DIC-2026. */
+export const quoteNumber = (n: number, iso = today()) => {
+  const [y, m] = iso.split('-');
+  return `${n}-${MONTHS[+m - 1]}-${y}`;
+};

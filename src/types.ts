@@ -1,5 +1,10 @@
 // ---------- Catálogo de precios ----------
-export type CatalogKind = 'material' | 'equipo' | 'manoObra';
+/**
+ * Secciones de la cotización de RT:
+ * equipo = equipos que se suministran e instalan (cámaras, grabadores, discos, barreras…),
+ * material = materiales eléctricos, manoObra = mano de obra y servicios, viaje = gastos de viaje (exentos de IVA).
+ */
+export type CatalogKind = 'material' | 'equipo' | 'manoObra' | 'viaje';
 
 export interface CatalogItem {
   id: string;
@@ -74,6 +79,8 @@ export interface QuoteLine {
   unit: string;
   quantity: number;
   unitPrice: number;
+  /** Costo de compra (uso interno, no sale en el PDF); con él se calcula el precio según el margen */
+  cost?: number;
 }
 
 export type TaxMode = 'aiu' | 'iva';
@@ -82,7 +89,11 @@ export interface QuoteTotals {
   materials: number;
   equipment: number;
   labor: number;
+  /** gastos de viaje: no llevan IVA ni descuento */
+  travel: number;
+  /** equipos + materiales + mano de obra */
   direct: number;
+  discount: number;
   admin: number;
   contingency: number;
   profit: number;
@@ -113,6 +124,12 @@ export interface Quote {
   materials: QuoteLine[];
   equipment: QuoteLine[];
   labor: QuoteLine[];
+  /** gastos de viaje (exentos de IVA); las cotizaciones anteriores no lo tienen */
+  travel?: QuoteLine[];
+  /** descuento comercial sobre el subtotal, antes de IVA */
+  discountPct?: number;
+  /** margen para calcular el precio desde el costo: precio = costo ÷ (1 − margen) */
+  marginPct?: number;
   taxMode: TaxMode;
   adminPct: number;
   contingencyPct: number;
@@ -138,6 +155,10 @@ export interface Settings {
   contingencyPct: number;
   profitPct: number;
   ivaPct: number;
+  /** descuento por defecto (normalmente 0) */
+  discountPct: number;
+  /** margen sobre el costo: 40 % equivale a costo ÷ 0,6 */
+  marginPct: number;
   validityDays: number;
   /** Personal mínimo que va a cada instalación (trabajo en alturas / eléctrico: nunca uno solo). */
   minCrew: number;

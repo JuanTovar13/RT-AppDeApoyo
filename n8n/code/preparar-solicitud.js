@@ -21,17 +21,17 @@ Reglas:
 1. Extrae solo lo que el texto dice o implica con claridad. No inventes materiales, equipos ni cantidades. Si falta una cantidad, incluye el ítem con cantidad 1 y agrega una pregunta en "dudas".
 2. Si un ítem corresponde a uno del catálogo, escribe en "descripcion" el nombre EXACTO del catálogo y usa su unidad. Si no está en el catálogo, escribe una descripción técnica corta y la unidad que corresponda (und, m, día, etc.).
 3. Convierte la cantidad a la unidad del catálogo cuando sea directo (ej.: "un rollo de 100 metros" de un cable que se cobra por m → 100).
-4. "equipos" son herramientas o equipos que se usan o alquilan para el trabajo (escaleras, andamios, plantas eléctricas, equipos de medición); la cantidad es el tiempo de uso.
+4. "equipos" son los equipos que RT suministra e instala al cliente (cámaras, grabadores DVR/NVR, discos duros, switches, barreras y mástiles, paneles solares, sirenas, controles de acceso). "materiales" son los materiales eléctricos y de instalación (cable, tubería, cajas, breakers, conectores, chazos). Las herramientas propias (escaleras, taladros) no se incluyen.
 5. "manoObra": una línea por cargo, con número de personas, duración y unidad ("hora" o "día"). Por seguridad (trabajo en alturas y riesgo eléctrico) RT nunca envía menos de ${minimo} trabajadores a una instalación: si el texto menciona menos, completa hasta ${minimo} y anótalo en "dudas". Si el texto no menciona personal ni duración, deja la lista vacía y pregunta en "dudas".
 6. Datos del cliente (cliente, nit, contacto, telefono, direccion, ciudad): solo si aparecen; si no, cadena vacía.
 7. "tipoServicio": el que mejor corresponda de la lista permitida.
 8. "descripcion": redacta en tono formal, en 1 a 3 frases, el trabajo requerido; irá en la cotización al cliente. "observaciones": hallazgos o condiciones del sitio para uso interno; cadena vacía si no hay.
 9. "dudas": preguntas breves sobre lo ambiguo o faltante. Nunca incluyas precios ni valores en pesos.
 
-Catálogo de MATERIALES:
+Catálogo de MATERIALES ELÉCTRICOS:
 ${lista(catalogo.materiales)}
 
-Catálogo de EQUIPOS Y HERRAMIENTAS:
+Catálogo de EQUIPOS:
 ${lista(catalogo.equipos)}
 
 Catálogo de MANO DE OBRA (cargos):

@@ -6,9 +6,10 @@ import { BRANDS } from '../data/seed';
 import { decodeFile, guessBrand, parseCsv, planImport, toTable, type Field, type PriceTable } from '../utils/priceList';
 
 const TABS: { kind: CatalogKind; label: string; unit: string }[] = [
-  { kind: 'material', label: 'Materiales', unit: 'und' },
-  { kind: 'equipo', label: 'Equipos y herramientas', unit: 'día' },
-  { kind: 'manoObra', label: 'Mano de obra', unit: 'hora' },
+  { kind: 'equipo', label: 'Equipos', unit: 'und' },
+  { kind: 'material', label: 'Materiales eléctricos', unit: 'und' },
+  { kind: 'manoObra', label: 'Mano de obra', unit: 'servicio' },
+  { kind: 'viaje', label: 'Gastos de viaje', unit: 'und' },
 ];
 
 /** '' = todas, '-' = genéricos (sin marca), o el nombre de la marca */
@@ -225,7 +226,7 @@ function ImportPanel({ kind, label, unit, brandHint, onClose }: { kind: CatalogK
 
 export function Catalog() {
   const { catalog, upsertCatalogItem, deleteCatalogItem, seedCatalog } = useStore();
-  const [tab, setTab] = useState<CatalogKind>('material');
+  const [tab, setTab] = useState<CatalogKind>('equipo');
   const [brand, setBrand] = useState<BrandFilter>('');
   const [q, setQ] = useState('');
   const [seeding, setSeeding] = useState(false);
