@@ -108,7 +108,10 @@ export interface Quote {
   id: string;
   number: string;
   reportId?: string;
+  /** número del informe o de la orden de servicio de donde salió */
   reportNumber?: string;
+  /** orden de servicio de donde salió */
+  orderId?: string;
   date: string;
   validityDays: number;
   client: string;
@@ -223,6 +226,8 @@ export interface Ticket {
   instructions: string;
   /** lo que hizo el técnico al terminar */
   closingNotes: string;
+  /** orden de servicio con que se cerró la visita */
+  orderId?: string;
   history: TicketEvent[];
   /** autorización de tratamiento de datos (Ley 1581) */
   consent: boolean;
@@ -236,4 +241,65 @@ export interface PublicInfo {
   phone: string;
   email: string;
   city: string;
+}
+
+// ---------- Orden de servicio (informe de servicio técnico) ----------
+export type OrderResult = 'resuelto' | 'parcial' | 'pendiente' | 'no_resuelto';
+
+export interface ServiceOrder {
+  id: string;
+  /** OS-2026-0001; vacío hasta que haya conexión para tomar el consecutivo */
+  number: string;
+  /** ticket que originó la visita (si lo hay) */
+  ticketId?: string;
+  ticketNumber?: string;
+  date: string; // yyyy-mm-dd
+  /** hora de cierre (hh:mm) */
+  time: string;
+  client: string;
+  address: string;
+  city: string;
+  /** persona que atendió al técnico en el sitio */
+  attendedBy: string;
+  phone: string;
+  /** correo del cliente para enviarle copia */
+  email: string;
+  /** Soporte técnico, Mantenimiento preventivo… */
+  serviceType: string;
+  /** sistema intervenido: Cámaras / CCTV, Alarma… */
+  system: string;
+  reason: string;
+  diagnosis: string;
+  work: string;
+  /** equipos o materiales usados en la visita (texto libre) */
+  materials: string;
+  result: OrderResult;
+  /** el cliente necesita una cotización (repuesto, ampliación…) */
+  needsQuote: boolean;
+  /** qué hay que cotizar */
+  quoteNotes: string;
+  /** nombres de los técnicos que fueron */
+  technicians: string;
+  /** 1 a 5 estrellas que elige el cliente; 0 = no calificó */
+  rating: number;
+  /** firma del cliente como imagen PNG (data URL) */
+  signature: string;
+  signerName: string;
+  /** borrador = aún se edita; firmada = cerrada por el técnico */
+  status: 'borrador' | 'firmada';
+  /** cantidad de fotos guardadas en orders/{id}/photos */
+  photoCount: number;
+  /** cuándo se envió el PDF por correo (lo escribe el servidor) */
+  mailedAt?: string;
+  quoteId?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrderPhoto {
+  id: string;
+  /** JPEG reducido (data URL) */
+  data: string;
+  createdAt: string;
 }

@@ -4,6 +4,7 @@ import { db } from '../firebase';
 import logo from '../assets/logo.png';
 import type { PublicInfo, TicketUrgency } from '../types';
 import { SERVICE_TYPES, URGENCY, telUrl, whatsappUrl } from '../utils/tickets';
+import { notifyNewTicket } from '../utils/mail';
 
 /**
  * Formulario público para que los clientes pidan un servicio (#/solicitud). No requiere cuenta:
@@ -63,7 +64,8 @@ export function PublicRequest() {
     setBusy(true);
     const now = new Date().toISOString();
     const clean = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])) as typeof blank;
-    const write = setDoc(doc(collection(db, 'tickets')), {
+    const ticketRef = doc(collection(db, 'tickets'));
+    const write = setDoc(ticketRef, {
       ...clean,
       number: '',
       source: 'web',
@@ -76,7 +78,8 @@ export function PublicRequest() {
     // sin señal la solicitud queda guardada en el navegador y se envía sola al volver la conexión
     const result = await Promise.race([
       write.then(
-        () => 'ok' as const,
+        // aviso por correo a ingeniería (si llega tarde porque no había señal, igual sale)
+        () => (notifyNewTicket(ticketRef.id), 'ok' as const),
         (err) => err as Error,
       ),
       new Promise<'queued'>((r) => setTimeout(() => r('queued'), 10000)),

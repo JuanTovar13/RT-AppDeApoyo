@@ -7,6 +7,7 @@ const officeLinks = [
   { to: '/', label: 'Inicio', short: 'Inicio', icon: '⌂', end: true },
   { to: '/tickets', label: 'Tickets de servicio', short: 'Tickets', icon: '🎫' },
   { to: '/agenda', label: 'Mi agenda', short: 'Agenda', icon: '🗓' },
+  { to: '/ordenes', label: 'Órdenes de servicio', short: 'Órdenes', icon: '🧾' },
   { to: '/informes', label: 'Informes de campo', short: 'Informes', icon: '📋' },
   { to: '/cotizaciones', label: 'Cotizaciones', short: 'Cotizar', icon: '💲' },
   { to: '/catalogo', label: 'Catálogo de precios', short: 'Catálogo', icon: '📦' },
@@ -15,19 +16,21 @@ const officeLinks = [
 
 const techLinks = [
   { to: '/', label: 'Mi agenda', short: 'Agenda', icon: '🗓', end: true },
-  { to: '/informes', label: 'Mis informes', short: 'Informes', icon: '📋', end: true },
-  { to: '/informes/nuevo', label: 'Nuevo informe', short: 'Nuevo', icon: '＋' },
+  { to: '/ordenes', label: 'Órdenes de servicio', short: 'Órdenes', icon: '🧾' },
+  { to: '/informes', label: 'Informes de campo', short: 'Informes', icon: '📋' },
 ];
 
 export function Layout() {
   const { signOut } = useAuth();
-  const { isOffice, profile, tickets } = useStore();
+  const { isOffice, profile, tickets, orders } = useStore();
   const links = isOffice ? officeLinks : techLinks;
   // contador en el menú: solicitudes por asignar (oficina) y visitas pendientes de quien entró
   const mine = tickets.filter((t) => t.assignedTo.includes(profile.uid) && ['asignado', 'en_camino', 'en_sitio'].includes(t.status)).length;
   const badges: Record<string, number> = {
     '/tickets': tickets.filter((t) => t.status === 'nuevo').length,
     [isOffice ? '/agenda' : '/']: mine,
+    // oficina: órdenes que piden cotización; técnico: las suyas que no han salido por correo
+    '/ordenes': orders.filter((o) => o.status === 'firmada' && (isOffice ? o.needsQuote && !o.quoteId : !o.mailedAt)).length,
   };
   const out = () => confirm('¿Cerrar sesión?') && signOut();
 
@@ -66,7 +69,7 @@ export function Layout() {
           <button className="btn sm" onClick={out}>
             Cerrar sesión
           </button>
-          <div style={{ marginTop: 8 }}>RT Link · v0.3</div>
+          <div style={{ marginTop: 8 }}>RT Link · v0.4</div>
         </div>
       </aside>
       <main className="content">

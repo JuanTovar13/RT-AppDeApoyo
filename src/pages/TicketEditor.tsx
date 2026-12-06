@@ -7,7 +7,7 @@ import { fmtDate, today } from '../utils/format';
 import { SERVICE_TYPES, STATUS, URGENCY, ago, emptyTicket, isOpen, mapsUrl, telUrl, whatsappUrl } from '../utils/tickets';
 
 export function TicketEditor({ id }: { id: string }) {
-  const { tickets, users, settings, profile, upsertTicket, setTicketStatus, deleteTicket } = useStore();
+  const { tickets, orders, users, settings, profile, upsertTicket, setTicketStatus, deleteTicket } = useStore();
   const navigate = useNavigate();
   const isNew = id === 'nuevo';
   const live = tickets.find((t) => t.id === id);
@@ -238,6 +238,13 @@ export function TicketEditor({ id }: { id: string }) {
                   <b>Trabajo realizado:</b> {live?.closingNotes || t.closingNotes}
                 </p>
               ) : null}
+              {live?.orderId && (
+                <p>
+                  <Link className="btn sm" to={`/ordenes/${live.orderId}`}>
+                    🧾 Ver orden de servicio {orders.find((o) => o.id === live.orderId)?.number ?? ''}
+                  </Link>
+                </p>
+              )}
               <ol className="history">
                 {[...(live?.history ?? t.history)].reverse().map((h, i) => (
                   <li key={i}>

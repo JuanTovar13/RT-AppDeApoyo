@@ -33,6 +33,27 @@ Si en algún navegador usaron la versión anterior (sin nube), al entrar como of
 aparece el botón **Subir datos de este navegador**. También se puede importar un respaldo `.json`.
 Si no hay datos previos, **Catálogo → Cargar catálogo de ejemplo** crea los precios de muestra.
 
+## Correos (Vercel)
+
+Los avisos por correo (solicitud nueva → ingeniería; orden de servicio cerrada → soporte) los envían las funciones de
+`api/` en Vercel. Sin esta configuración la app funciona igual, pero no salen correos (al enviar una orden dirá
+«Falta configurar…»). En Vercel → el proyecto → **Settings → Environment Variables** agregue:
+
+| Variable | Valor |
+|---|---|
+| `SMTP_HOST` / `SMTP_PORT` | Servidor de la cuenta que envía. Google Workspace o Gmail: `smtp.gmail.com` / `465`. |
+| `SMTP_USER` / `SMTP_PASS` | Correo y **contraseña de aplicación** de esa cuenta (en Google: Cuenta → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones). Es secreta: péguela solo en Vercel. |
+| `MAIL_FROM` | Opcional. Remitente visible, p. ej. `RT Link <notificaciones@rtsoldeing.com>`. |
+| `MAIL_TICKETS` / `MAIL_ORDERS` | Opcionales. Por defecto `ingenieria@rtsoldeing.com` y `soporte@rtsoldeing.com`. |
+
+Después de guardarlas, vuelva a desplegar (Deployments → ⋯ → *Redeploy*). Las direcciones de destino solo se cambian
+aquí: la app no puede enviar correos a otras direcciones (salvo la copia al correo del cliente que quedó en la orden).
+
+No hace falta clave de cuenta de servicio de Firebase (la organización no permite crearlas): el servidor lee la orden con
+la sesión de quien la envía, así que las mismas reglas de `firestore.rules` deciden quién puede enviar qué. Para el aviso
+de una solicitud web, las reglas dejan leer esa solicitud sin sesión (solo por su id, que es aleatorio) hasta que se marca
+como avisada.
+
 ## Roles
 
 | | Técnico | Oficina |
@@ -52,13 +73,20 @@ nunca se repita entre dos técnicos. Generar cotizaciones sí necesita conexión
 | Ruta | Contenido |
 | --- | --- |
 | `settings/main` | Datos de la empresa y valores por defecto |
-| `meta/counters` | Últimos consecutivos usados (`report`, `quote`) |
+| `meta/counters` | Últimos consecutivos usados (`report`, `quote`, `ticket`, `order`) |
 | `catalog/{id}` | Ítems del catálogo con precio |
 | `reports/{id}` | Informes de campo (`createdBy` = uid del técnico, `quoteId` si ya se cotizó) |
 | `quotes/{id}` | Cotizaciones |
+| `tickets/{id}` | Solicitudes de servicio (`assignedTo` = uids, `orderId` si se cerró con orden) |
+| `orders/{id}` | Órdenes de servicio (firma en PNG dentro del documento) |
+| `orders/{id}/photos/{id}` | Fotos de la orden, una por documento (JPEG reducido) |
+| `public/main` | Teléfono y correo que ve el cliente en el formulario público |
 | `users/{uid}` | Perfil: nombre, correo, `role` (`tecnico`/`oficina`), `active` |
 
 ## Desarrollo con emuladores (sin tocar los datos reales)
+
+Para probar también los correos: `npm run api:dev` sirve las funciones de `api/` contra los emuladores y, en vez de enviar,
+muestra en consola cada correo (con `MAIL_SAVE_DIR=carpeta` guarda además los PDF adjuntos).
 
 Requiere Java instalado.
 

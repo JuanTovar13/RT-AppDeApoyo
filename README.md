@@ -27,13 +27,30 @@ y el uso con emuladores están en [`FIREBASE.md`](FIREBASE.md). La app está pub
    visitas ese día y si va menos personal del mínimo. Cada ticket recibe un consecutivo `TK-2026-0001`.
 3. **El técnico** abre la app en **Mi agenda**: visitas atrasadas, de hoy, de mañana y próximas, con la dirección (botón
    *Cómo llegar* a Google Maps), *Llamar*, *WhatsApp*, el problema y las indicaciones. Avanza la visita con
-   *Voy en camino → Llegué al sitio → Terminar visita* (al terminar escribe qué se hizo). La oficina ve cada cambio en el
-   historial del ticket al instante.
+   *Voy en camino → Llegué al sitio → Hacer orden de servicio*. La oficina ve cada cambio en el historial del ticket al instante.
 4. **Avisos:** con **🔔 Activar avisos**, el navegador avisa a la oficina cuando llega una solicitud y al técnico cuando le
    asignan una visita, mientras la app esté abierta. El menú muestra cuántas hay pendientes.
 
 Las reglas de Firestore solo dejan al cliente crear solicitudes nuevas (sin ver ninguna); cada técnico ve únicamente
 sus tickets y solo puede cambiar el estado y sus notas.
+
+## Órdenes de servicio
+
+Reemplazan el formulario de Jotform. El técnico la abre desde la visita (sale llena con los datos del ticket) o con
+**+ Orden sin ticket**, y anota diagnóstico, trabajo realizado, equipos/materiales usados, estado final y, si hace falta,
+**qué hay que cotizar**. Agrega hasta 8 fotos (se reducen a ~150 KB cada una) y le pasa el celular al cliente para que
+califique con estrellas y firme con el dedo. Al tocar **Cerrar y enviar**:
+
+- la orden queda cerrada (el técnico ya no la puede cambiar) con consecutivo `OS-2026-0001`;
+- el ticket pasa a *Terminado* con el trabajo realizado y el enlace a la orden;
+- el PDF (datos, fotos, calificación y firma) llega por correo a **soporte@rtsoldeing.com**, con copia al cliente si dejó su correo.
+
+Sin señal, la orden se guarda en el celular y se sincroniza sola; el correo se envía después con **Enviar por correo**
+(la lista marca las órdenes *Sin enviar*). La oficina ve en **Órdenes → Por cotizar** las que piden cotización y con
+**Crear cotización** abre una cotización con el cliente, la dirección y lo que hay que cotizar ya escritos.
+
+Cada solicitud que llega por el formulario web también se envía por correo a **ingenieria@rtsoldeing.com**.
+Los correos los envía el servidor (carpeta `api/`, funciones de Vercel); ver *Correos* en [FIREBASE.md](FIREBASE.md).
 
 ## Cotizaciones
 

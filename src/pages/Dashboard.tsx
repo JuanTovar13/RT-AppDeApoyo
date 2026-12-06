@@ -7,7 +7,8 @@ import { TicketCard } from '../components/TicketCard';
 import { byUrgency } from '../utils/tickets';
 
 export function Dashboard() {
-  const { reports, quotes, tickets } = useStore();
+  const { reports, quotes, tickets, orders } = useStore();
+  const toQuote = orders.filter((o) => o.status === 'firmada' && o.needsQuote && !o.quoteId);
   const newTickets = tickets.filter((t) => t.status === 'nuevo').sort(byUrgency);
   const navigate = useNavigate();
   const pending = reports.filter((r) => r.status === 'enviado');
@@ -19,7 +20,7 @@ export function Dashboard() {
       <header className="page-head">
         <div>
           <h1>Panel principal</h1>
-          <p className="muted">Solicitudes de servicio, informes de campo y cotizaciones.</p>
+          <p className="muted">Solicitudes de servicio, órdenes, informes de campo y cotizaciones.</p>
         </div>
         <Link className="btn primary" to="/informes/nuevo">
           + Nuevo informe de campo
@@ -37,6 +38,29 @@ export function Dashboard() {
               <TicketCard key={t.id} t={t} />
             ))}
           </div>
+        </section>
+      )}
+
+      {toQuote.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Órdenes de servicio que piden cotización ({toQuote.length})</h2>
+            <Link to="/ordenes">Ver órdenes →</Link>
+          </div>
+          <table className="table">
+            <tbody>
+              {toQuote.slice(0, 5).map((o) => (
+                <tr key={o.id}>
+                  <td className="c-title">
+                    <Link to={`/ordenes/${o.id}`}>{o.number || 'Sin número'}</Link>
+                  </td>
+                  <td className="c-end" data-label="Fecha">{fmtDate(o.date)}</td>
+                  <td className="c-full" data-label="Cliente">{o.client}</td>
+                  <td className="c-full" data-label="Cotizar">{o.quoteNotes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
 

@@ -5,11 +5,11 @@ import { computeTotals, lineTotal } from './calc';
 import { addDays, fmtDate, money, num } from './format';
 import logoUrl from '../assets/logo.png';
 
-const RED: [number, number, number] = [196, 30, 36];
-const GRAY: [number, number, number] = [110, 110, 110];
-const LIGHT: [number, number, number] = [244, 244, 244];
+export const RED: [number, number, number] = [196, 30, 36];
+export const GRAY: [number, number, number] = [110, 110, 110];
+export const LIGHT: [number, number, number] = [244, 244, 244];
 
-async function toDataUrl(url: string): Promise<string | null> {
+export async function toDataUrl(url: string): Promise<string | null> {
   try {
     const blob = await (await fetch(url)).blob();
     return await new Promise((resolve) => {
@@ -23,7 +23,7 @@ async function toDataUrl(url: string): Promise<string | null> {
   }
 }
 
-type DocWithTable = jsPDF & { lastAutoTable?: { finalY: number } };
+export type DocWithTable = jsPDF & { lastAutoTable?: { finalY: number } };
 
 export async function downloadQuotePdf(q: Quote, s: Settings) {
   const doc = new jsPDF({ unit: 'mm', format: 'letter', compress: true }) as DocWithTable;
@@ -90,7 +90,7 @@ export async function downloadQuotePdf(q: Quote, s: Settings) {
       ['Atte.', q.contact, 'Teléfono', q.phone],
       ['Dirección', q.address, 'Ciudad', q.city],
       ['Ref.', { content: q.subject, colSpan: 3 }],
-      ...(q.reportNumber ? [['Informe ref.', { content: q.reportNumber, colSpan: 3 }]] : []),
+      ...(q.reportNumber ? [[q.orderId ? 'Orden de servicio' : 'Informe ref.', { content: q.reportNumber, colSpan: 3 }]] : []),
     ],
   });
   y = (doc.lastAutoTable?.finalY ?? y) + 5;

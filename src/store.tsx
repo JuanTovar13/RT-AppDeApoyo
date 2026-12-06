@@ -5,6 +5,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDocs,
   onSnapshot,
   query,
   runTransaction,
@@ -17,16 +18,17 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { useAuth } from './auth';
-import type { CatalogItem, PublicInfo, Quote, Settings, Ticket, TicketStatus, UserProfile, WorkReport } from './types';
+import type { CatalogItem, OrderPhoto, PublicInfo, Quote, ServiceOrder, Settings, Ticket, TicketStatus, UserProfile, WorkReport } from './types';
 import { DEFAULT_SETTINGS, SEED_CATALOG } from './data/seed';
 import { padNumber, quoteNumber, today, uid } from './utils/format';
 import { quoteFromReport } from './utils/calc';
 import { normalizeTicket, notifyTickets } from './utils/tickets';
+import { normalizeOrder } from './utils/orders';
 
 /**
  * Datos compartidos en Firestore. Todas las pantallas pasan por aquí.
  *
- * Colecciones: settings/main, public/main, meta/counters, catalog, reports, quotes, tickets, users.
+ * Colecciones: settings/main, public/main, meta/counters, catalog, reports, quotes, tickets, orders (+ photos), users.
  * Las escrituras se aplican al instante en pantalla (caché local) y se sincronizan en segundo plano,
  * así que funcionan también sin señal. Los consecutivos usan transacciones y se asignan cuando hay conexión.
  */
@@ -43,6 +45,7 @@ interface Counters {
   report?: number;
   quote?: number;
   ticket?: number;
+  order?: number;
 }
 
 interface Data {
@@ -52,6 +55,8 @@ interface Data {
   quotes: Quote[];
   /** oficina: todos los tickets; técnico: solo los asignados a él */
   tickets: Ticket[];
+  /** oficina: todas las órdenes de servicio; técnico: las que él hizo */
+  orders: ServiceOrder[];
   users: UserProfile[];
 }
 
@@ -80,6 +85,18 @@ interface Store extends Data {
   /** avanza el estado del ticket y deja constancia en el historial */
   setTicketStatus: (id: string, status: TicketStatus, note?: string) => Promise<boolean>;
   deleteTicket: (id: string) => void;
+  /** Guarda la orden de servicio. Devuelve false si falló. El número se asigna cuando hay conexión. */
+  upsertOrder: (o: ServiceOrder) => Promise<boolean>;
+  deleteOrder: (id: string) => void;
+  /** asigna (si falta) y devuelve el número de la orden; necesita conexión */
+  numberOrder: (id: string) => Promise<string>;
+  loadOrderPhotos: (orderId: string) => Promise<OrderPhoto[]>;
+  addOrderPhoto: (orderId: string, p: OrderPhoto) => void;
+  deleteOrderPhoto: (orderId: string, photoId: string) => void;
+  /** cierra el ticket de la visita con el trabajo realizado de la orden */
+  closeTicketWithOrder: (ticketId: string, o: ServiceOrder) => Promise<boolean>;
+  /** oficina: crea (o reutiliza) la cotización de lo que la orden dejó pendiente */
+  createQuoteFromOrder: (orderId: string) => Promise<string>;
   updateUser: (uid: string, patch: Partial<Pick<UserProfile, 'role' | 'active' | 'name'>>) => void;
   exportData: () => string;
   importData: (json: string) => Promise<void>;
@@ -134,6 +151,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [orders, setOrders] = useState<ServiceOrder[]>([]);
   const [loaded, setLoaded] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -161,6 +179,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         (s) => (setTickets(sortByCreated(s.docs.map((d) => normalizeTicket(d.id, d.data())))), done('tickets')),
         onErr('tickets'),
       ),
+      onSnapshot(
+        isOffice ? collection(db, 'orders') : query(collection(db, 'orders'), where('createdBy', '==', profile.uid)),
+        (s) => (setOrders(sortByCreated(s.docs.map((d) => normalizeOrder(d.id, d.data() as Partial<ServiceOrder>)))), done('orders')),
+        onErr('orders'),
+      ),
     ];
     if (isOffice) {
       subs.push(
@@ -181,7 +204,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => subs.forEach((u) => u());
   }, [isOffice, profile.uid]);
 
-  const needed = ['settings', 'counters', 'catalog', 'reports', 'tickets', ...(isOffice ? ['quotes', 'users'] : [])];
+  const needed = ['settings', 'counters', 'catalog', 'reports', 'tickets', 'orders', ...(isOffice ? ['quotes', 'users'] : [])];
   const ready = needed.every((k) => loaded.has(k));
 
   const settings: Settings = {
@@ -221,6 +244,50 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('online', run);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reports, isOffice, profile.uid]);
+
+  /** Toma el siguiente consecutivo para la orden (si aún no tiene) y lo devuelve. */
+  const assignOrderNumber = (id: string) =>
+    runTransaction(db, async (tx) => {
+      const c = await tx.get(countersRef);
+      const r = await tx.get(ref('orders', id));
+      if (!r.exists()) throw new Error('La orden aún no está en la nube.');
+      if (r.data().number) return r.data().number as string;
+      const next = ((c.data() as Counters | undefined)?.order ?? 0) + 1;
+      const number = padNumber('OS', next);
+      tx.set(countersRef, { order: next }, { merge: true });
+      tx.update(r.ref, { number });
+      return number;
+    });
+
+  // Las órdenes hechas sin señal también se numeran al volver la conexión (OS-2026-0001).
+  const orderNumbering = useRef(new Set<string>());
+  // si la orden aún no había llegado al servidor, se reintenta en unos segundos
+  const [orderRetry, setOrderRetry] = useState(0);
+  useEffect(() => {
+    const run = () => {
+      if (!navigator.onLine) return;
+      const pending = orders
+        .filter((o) => !o.number && (isOffice || o.createdBy === profile.uid) && !orderNumbering.current.has(o.id))
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      pending.forEach((o) => orderNumbering.current.add(o.id));
+      pending.reduce(
+        (chain, o) =>
+          chain.then(() =>
+            assignOrderNumber(o.id)
+              .then(() => undefined)
+              .catch((e) => {
+                console.warn('Numeración de orden pendiente', e);
+                setTimeout(() => setOrderRetry((n) => n + 1), 5000);
+              })
+              .finally(() => orderNumbering.current.delete(o.id)),
+          ),
+        Promise.resolve(),
+      );
+    };
+    run();
+    window.addEventListener('online', run);
+    return () => window.removeEventListener('online', run);
+  }, [orders, isOffice, profile.uid, orderRetry]);
 
   // La oficina numera los tickets que llegan del formulario público (el cliente no puede tocar el consecutivo).
   const ticketNumbering = useRef(new Set<string>());
@@ -264,6 +331,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     reports,
     quotes,
     tickets,
+    orders,
     users,
     ready,
     isOffice,
@@ -350,6 +418,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const q = quotes.find((x) => x.id === id);
       bg(deleteDoc(ref('quotes', id)));
       // el informe vuelve a quedar disponible para cotizar
+      if (q?.orderId && orders.some((o) => o.id === q.orderId && o.quoteId === id)) bg(updateDoc(ref('orders', q.orderId), { quoteId: deleteField() }));
       if (q?.reportId && reports.some((r) => r.id === q.reportId && r.quoteId === id))
         bg(updateDoc(ref('reports', q.reportId), { quoteId: deleteField(), status: 'enviado' }));
     },
@@ -372,9 +441,101 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     deleteTicket: (id) => bg(deleteDoc(ref('tickets', id))),
 
+    upsertOrder: (o) => {
+      const current = orders.find((x) => x.id === o.id);
+      // mailedAt y quoteId los escribe otro (el servidor / la cotización): no se pisan
+      const { mailedAt: _m, quoteId: _q, ...rest } = o;
+      return settle(
+        setDoc(
+          ref('orders', o.id),
+          {
+            ...rest,
+            ...(isOffice && current?.quoteId ? { quoteId: current.quoteId } : {}),
+            ...(isOffice && current?.mailedAt ? { mailedAt: current.mailedAt } : {}),
+            number: o.number || current?.number || '',
+            updatedAt: new Date().toISOString(),
+          },
+        ),
+      );
+    },
+    deleteOrder: (id) => {
+      // primero las fotos (la regla de las fotos consulta la orden)
+      bg(
+        getDocs(collection(db, 'orders', id, 'photos'))
+          .then((s) => Promise.all(s.docs.map((d) => deleteDoc(d.ref))))
+          .then(() => deleteDoc(ref('orders', id))),
+      );
+    },
+    numberOrder: (id) => assignOrderNumber(id),
+    loadOrderPhotos: async (orderId) => {
+      const s = await getDocs(collection(db, 'orders', orderId, 'photos'));
+      return s.docs.map((d) => ({ ...(d.data() as OrderPhoto), id: d.id })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    addOrderPhoto: (orderId, p) => bg(setDoc(doc(db, 'orders', orderId, 'photos', p.id), { data: p.data, createdAt: p.createdAt })),
+    deleteOrderPhoto: (orderId, photoId) => bg(deleteDoc(doc(db, 'orders', orderId, 'photos', photoId))),
+
+    closeTicketWithOrder: (ticketId, o) => {
+      const now = new Date().toISOString();
+      const note = `${o.number ? o.number + ': ' : 'Orden de servicio: '}${o.work.trim()}`;
+      return settle(
+        updateDoc(ref('tickets', ticketId), {
+          status: 'terminado',
+          updatedAt: now,
+          closingNotes: o.work.trim(),
+          orderId: o.id,
+          history: arrayUnion({ at: now, by: profile.name, status: 'terminado', note }),
+        }),
+      );
+    },
+
+    createQuoteFromOrder: (orderId) =>
+      runTransaction(db, async (tx) => {
+        const c = ((await tx.get(countersRef)).data() as Counters | undefined) ?? {};
+        const os = await tx.get(ref('orders', orderId));
+        if (!os.exists()) throw new Error('La orden aún no se ha sincronizado con la nube. Intente de nuevo en unos segundos.');
+        const o = normalizeOrder(os.id, os.data() as Partial<ServiceOrder>);
+        if (o.quoteId) return o.quoteId;
+        const quoteNo = (c.quote ?? 0) + 1;
+        const q: Quote = {
+          id: uid(),
+          number: quoteNumber(quoteNo),
+          reportNumber: o.number,
+          orderId: o.id,
+          date: today(),
+          validityDays: settings.validityDays,
+          client: o.client,
+          clientNit: '',
+          contact: o.attendedBy,
+          phone: o.phone,
+          address: o.address,
+          city: o.city,
+          subject: [o.system, o.quoteNotes.split('\n')[0]].filter(Boolean).join(' - ').slice(0, 140),
+          scope: o.quoteNotes,
+          materials: [],
+          equipment: [],
+          labor: [],
+          travel: [],
+          discountPct: settings.discountPct ?? 0,
+          marginPct: settings.marginPct ?? 40,
+          taxMode: settings.taxMode,
+          adminPct: settings.adminPct,
+          contingencyPct: settings.contingencyPct,
+          profitPct: settings.profitPct,
+          ivaPct: settings.ivaPct,
+          conditions: settings.defaultConditions,
+          status: 'borrador',
+          preparedBy: profile.name,
+          createdAt: new Date().toISOString(),
+        };
+        tx.set(ref('quotes', q.id), q);
+        tx.update(os.ref, { quoteId: q.id });
+        tx.set(countersRef, { quote: quoteNo }, { merge: true });
+        return q.id;
+      }),
+
     updateUser: (userId, patch) => bg(updateDoc(ref('users', userId), patch)),
 
-    exportData: () => JSON.stringify({ settings, catalog, reports, quotes, tickets }, null, 2),
+    exportData: () => JSON.stringify({ settings, catalog, reports, quotes, tickets, orders }, null, 2),
 
     importData: async (json) => {
       const d = JSON.parse(json) as Partial<Data>;
@@ -383,11 +544,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await writeMany([
         [settingsRef, rest],
         // nunca se retrocede un consecutivo: se toma el mayor entre la nube y el respaldo
-        [countersRef, { report: Math.max(counters.report ?? 0, nextReportNumber - 1), quote: Math.max(counters.quote ?? 0, nextQuoteNumber - 1), ticket: counters.ticket ?? 0 }],
+        [countersRef, { report: Math.max(counters.report ?? 0, nextReportNumber - 1), quote: Math.max(counters.quote ?? 0, nextQuoteNumber - 1), ticket: counters.ticket ?? 0, order: counters.order ?? 0 }],
         ...d.catalog.map((c): [DocumentReference, DocumentData] => [ref('catalog', c.id), c]),
         ...(d.reports ?? []).map((r): [DocumentReference, DocumentData] => [ref('reports', r.id), { ...r, createdBy: r.createdBy ?? profile.uid }]),
         ...(d.quotes ?? []).map((q): [DocumentReference, DocumentData] => [ref('quotes', q.id), q]),
         ...(d.tickets ?? []).map((t): [DocumentReference, DocumentData] => [ref('tickets', t.id), t]),
+        ...(d.orders ?? []).map((o): [DocumentReference, DocumentData] => [ref('orders', o.id), o]),
       ]);
     },
 

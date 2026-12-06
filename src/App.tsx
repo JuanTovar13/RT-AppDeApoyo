@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { HashRouter, Route, Routes, useParams } from 'react-router-dom';
+import { HashRouter, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
 import { StoreProvider, useStore } from './store';
 import { Layout } from './components/Layout';
@@ -16,11 +16,20 @@ import { PublicRequest } from './pages/PublicRequest';
 import { Tickets } from './pages/Tickets';
 import { TicketEditor } from './pages/TicketEditor';
 import { Agenda } from './pages/Agenda';
+import { Orders } from './pages/Orders';
+import { OrderForm } from './pages/OrderForm';
 
 /** Fuerza a recrear el formulario cuando cambia el id en la URL */
 function Keyed({ children }: { children: (id: string) => ReactNode }) {
   const { id = 'nuevo' } = useParams();
   return <>{children(id)}</>;
+}
+
+/** La orden nueva de una visita lleva el ticket en la URL (?ticket=…): cambia la clave para recrear el formulario. */
+function OrderRoute() {
+  const { id = 'nueva' } = useParams();
+  const [params] = useSearchParams();
+  return <OrderForm key={id + (params.get('ticket') ?? '')} id={id} />;
 }
 
 const Splash = ({ text = 'Cargando…' }: { text?: string }) => <div className="splash">{text}</div>;
@@ -34,6 +43,8 @@ function AppRoutes() {
       <Route path="informes" element={<Reports />} />
       <Route path="informes/nuevo" element={<ReportForm key="nuevo" />} />
       <Route path="informes/:id" element={<Keyed>{(id) => <ReportForm key={id} />}</Keyed>} />
+      <Route path="ordenes" element={<Orders />} />
+      <Route path="ordenes/:id" element={<OrderRoute />} />
     </>
   );
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import type { Ticket, TicketStatus } from '../types';
 import { TicketStatusBadge, UrgencyBadge, when } from '../components/TicketCard';
@@ -17,7 +17,7 @@ const GROUPS: { key: AgendaGroup; label: string }[] = [
 
 /** Agenda de visitas de quien entró: técnicos y también el gerente cuando se asigna a sí mismo. */
 export function Agenda() {
-  const { tickets, profile, isOffice } = useStore();
+  const { tickets, profile } = useStore();
   const mine = tickets.filter((t) => t.assignedTo.includes(profile.uid));
   const open = mine.filter(isOpen).sort(byAgenda);
   const weekAgo = addDays(today(), -7);
@@ -38,11 +38,9 @@ export function Agenda() {
         </div>
         <div className="row">
           <NotifyButton />
-          {!isOffice && (
-            <Link className="btn" to="/informes/nuevo">
-              + Informe de campo
-            </Link>
-          )}
+          <Link className="btn" to="/ordenes/nueva">
+            + Orden sin ticket
+          </Link>
         </div>
       </header>
 
@@ -91,23 +89,24 @@ export function Agenda() {
 const NEXT: Partial<Record<TicketStatus, { to: TicketStatus; label: string }>> = {
   asignado: { to: 'en_camino', label: '🚗 Voy en camino' },
   en_camino: { to: 'en_sitio', label: '📍 Llegué al sitio' },
-  en_sitio: { to: 'terminado', label: '✓ Terminar visita' },
+  en_sitio: { to: 'terminado', label: '🧾 Hacer orden de servicio' },
 };
 
 function VisitCard({ t }: { t: Ticket }) {
-  const { setTicketStatus, profile, isOffice } = useStore();
-  const [closing, setClosing] = useState(false);
-  const [notes, setNotes] = useState('');
+  const { setTicketStatus, profile, isOffice, orders } = useStore();
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const crew = t.assignedNames.filter((_, i) => t.assignedTo[i] !== profile.uid);
   const next = NEXT[t.status];
+  // si ya empezó la orden de esta visita, se retoma
+  const draft = orders.find((o) => o.ticketId === t.id && o.status === 'borrador' && o.createdBy === profile.uid);
 
   const advance = async () => {
     if (!next) return;
-    if (next.to === 'terminado' && !closing) return setClosing(true);
-    if (next.to === 'terminado' && notes.trim().length < 3) return alert('Escriba brevemente qué se hizo.');
+    // la visita se termina al cerrar la orden de servicio con la firma del cliente
+    if (next.to === 'terminado') return navigate(draft ? `/ordenes/${draft.id}` : `/ordenes/nueva?ticket=${t.id}`);
     setBusy(true);
-    await setTicketStatus(t.id, next.to, next.to === 'terminado' ? notes.trim() : undefined);
+    await setTicketStatus(t.id, next.to);
     setBusy(false);
   };
 
@@ -161,21 +160,10 @@ function VisitCard({ t }: { t: Ticket }) {
         )}
       </div>
 
-      {closing && (
-        <label className="visit-close">
-          ¿Qué se hizo? (lo verá la oficina)
-          <textarea rows={3} autoFocus value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej.: se cambió la fuente de la cámara 3; queda funcionando" />
-        </label>
-      )}
       {next && (
         <div className="visit-next">
-          {closing && (
-            <button className="btn ghost" onClick={() => setClosing(false)}>
-              Volver
-            </button>
-          )}
           <button className="btn primary" disabled={busy} onClick={advance}>
-            {busy ? 'Guardando…' : closing ? 'Guardar y terminar' : next.label}
+            {busy ? 'Guardando…' : next.to === 'terminado' && draft ? '🧾 Seguir con la orden' : next.label}
           </button>
         </div>
       )}
