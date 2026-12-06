@@ -25,6 +25,7 @@ export const SERVICE_TYPES = [
   'Cerca eléctrica',
   'Red / cableado',
   'Eléctrico',
+  'Mantenimiento general',
   'Otro',
 ];
 
