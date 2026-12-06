@@ -61,5 +61,40 @@ service cloud.firestore {
     match /quotes/{id} {
       allow read, write: if isOffice();
     }
+
+    // Datos de contacto que ve el cliente en el formulario público (sin iniciar sesión).
+    match /public/{doc} {
+      allow read: if true;
+      allow write: if isOffice();
+    }
+
+    // Tickets de servicio.
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    // Solicitud enviada por un cliente desde el formulario público: sin sesión, solo campos permitidos y siempre "nuevo".
+    function validWebTicket(d) {
+      return d.keys().hasOnly(['number', 'source', 'client', 'contact', 'phone', 'email', 'address', 'city',
+                               'serviceType', 'problem', 'urgency', 'status', 'assignedTo', 'consent', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['client', 'phone', 'address', 'problem', 'urgency', 'consent'])
+        && d.number == '' && d.source == 'web' && d.status == 'nuevo'
+        && d.get('assignedTo', []) == []
+        && d.consent == true
+        && d.urgency in ['urgente', 'pronto', 'programar']
+        && str(d.client, 2, 120) && str(d.phone, 7, 30) && str(d.address, 3, 200) && str(d.problem, 5, 2000)
+        && str(d.get('contact', ''), 0, 120) && str(d.get('email', ''), 0, 120) && str(d.get('city', ''), 0, 80)
+        && str(d.get('serviceType', ''), 0, 80) && str(d.get('createdAt', ''), 0, 40) && str(d.get('updatedAt', ''), 0, 40);
+    }
+    function assignedToMe() { return isActive() && request.auth.uid in resource.data.assignedTo; }
+
+    match /tickets/{id} {
+      allow create: if isOffice() || validWebTicket(request.resource.data);
+      allow read: if isOffice() || assignedToMe();
+      // el asignado solo avanza el estado de su visita y deja sus notas; lo demás lo decide la oficina
+      allow update: if isOffice()
+        || (assignedToMe()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'closingNotes', 'history', 'updatedAt'])
+            && resource.data.status in ['asignado', 'en_camino', 'en_sitio']
+            && request.resource.data.status in ['asignado', 'en_camino', 'en_sitio', 'terminado']);
+      allow delete: if isOffice();
+    }
   }
 }

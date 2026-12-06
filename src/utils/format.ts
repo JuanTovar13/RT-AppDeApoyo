@@ -12,7 +12,10 @@ export const num = (v: number) =>
 export const uid = () =>
   (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
-export const today = () => new Date().toISOString().slice(0, 10);
+/** Fecha local yyyy-mm-dd (toISOString da la fecha UTC: en Colombia, después de las 7 p. m. ya sería «mañana»). */
+const localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export const today = () => localIso(new Date());
 
 export const fmtDate = (iso: string) => {
   if (!iso) return '';
@@ -23,7 +26,7 @@ export const fmtDate = (iso: string) => {
 export const addDays = (iso: string, days: number) => {
   const d = new Date(iso + 'T00:00:00');
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return localIso(d);
 };
 
 export const padNumber = (prefix: string, n: number) =>

@@ -1,28 +1,32 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  arrayUnion,
   collection,
   deleteDoc,
   deleteField,
   doc,
   onSnapshot,
+  query,
   runTransaction,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
   type DocumentData,
   type DocumentReference,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { useAuth } from './auth';
-import type { CatalogItem, Quote, Settings, UserProfile, WorkReport } from './types';
+import type { CatalogItem, PublicInfo, Quote, Settings, Ticket, TicketStatus, UserProfile, WorkReport } from './types';
 import { DEFAULT_SETTINGS, SEED_CATALOG } from './data/seed';
 import { padNumber, quoteNumber, today, uid } from './utils/format';
 import { quoteFromReport } from './utils/calc';
+import { normalizeTicket, notifyTickets } from './utils/tickets';
 
 /**
  * Datos compartidos en Firestore. Todas las pantallas pasan por aquí.
  *
- * Colecciones: settings/main, meta/counters, catalog, reports, quotes, users.
+ * Colecciones: settings/main, public/main, meta/counters, catalog, reports, quotes, tickets, users.
  * Las escrituras se aplican al instante en pantalla (caché local) y se sincronizan en segundo plano,
  * así que funcionan también sin señal. Los consecutivos usan transacciones y se asignan cuando hay conexión.
  */
@@ -32,11 +36,13 @@ const LEGACY_KEY = 'rt-app-de-apoyo:v1';
 
 const settingsRef = doc(db, 'settings', 'main');
 const countersRef = doc(db, 'meta', 'counters');
+const publicRef = doc(db, 'public', 'main');
 const ref = (col: string, id: string) => doc(db, col, id);
 
 interface Counters {
   report?: number;
   quote?: number;
+  ticket?: number;
 }
 
 interface Data {
@@ -44,6 +50,8 @@ interface Data {
   catalog: CatalogItem[];
   reports: WorkReport[];
   quotes: Quote[];
+  /** oficina: todos los tickets; técnico: solo los asignados a él */
+  tickets: Ticket[];
   users: UserProfile[];
 }
 
@@ -67,6 +75,11 @@ interface Store extends Data {
   createManualQuote: () => Promise<string>;
   upsertQuote: (q: Quote) => void;
   deleteQuote: (id: string) => void;
+  /** oficina: crea o edita un ticket completo */
+  upsertTicket: (t: Ticket) => Promise<boolean>;
+  /** avanza el estado del ticket y deja constancia en el historial */
+  setTicketStatus: (id: string, status: TicketStatus, note?: string) => Promise<boolean>;
+  deleteTicket: (id: string) => void;
   updateUser: (uid: string, patch: Partial<Pick<UserProfile, 'role' | 'active' | 'name'>>) => void;
   exportData: () => string;
   importData: (json: string) => Promise<void>;
@@ -120,6 +133,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [reports, setReports] = useState<WorkReport[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loaded, setLoaded] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -141,6 +155,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         (s) => (setReports(sortByCreated(s.docs.map((d) => ({ ...(d.data() as WorkReport), id: d.id })))), done('reports')),
         onErr('reports'),
       ),
+      onSnapshot(
+        // la regla solo deja leer al técnico los tickets donde está asignado: la consulta debe pedir solo esos
+        isOffice ? collection(db, 'tickets') : query(collection(db, 'tickets'), where('assignedTo', 'array-contains', profile.uid)),
+        (s) => (setTickets(sortByCreated(s.docs.map((d) => normalizeTicket(d.id, d.data())))), done('tickets')),
+        onErr('tickets'),
+      ),
     ];
     if (isOffice) {
       subs.push(
@@ -159,9 +179,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       );
     }
     return () => subs.forEach((u) => u());
-  }, [isOffice]);
+  }, [isOffice, profile.uid]);
 
-  const needed = isOffice ? ['settings', 'counters', 'catalog', 'reports', 'quotes', 'users'] : ['settings', 'counters', 'catalog', 'reports'];
+  const needed = ['settings', 'counters', 'catalog', 'reports', 'tickets', ...(isOffice ? ['quotes', 'users'] : [])];
   const ready = needed.every((k) => loaded.has(k));
 
   const settings: Settings = {
@@ -202,11 +222,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reports, isOffice, profile.uid]);
 
+  // La oficina numera los tickets que llegan del formulario público (el cliente no puede tocar el consecutivo).
+  const ticketNumbering = useRef(new Set<string>());
+  useEffect(() => {
+    if (!isOffice || !navigator.onLine) return;
+    // uno tras otro y por orden de llegada, para que el consecutivo siga el orden en que pidieron
+    const pending = tickets
+      .filter((t) => !t.number && !ticketNumbering.current.has(t.id))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    pending.forEach((t) => ticketNumbering.current.add(t.id));
+    pending.reduce(
+      (chain, t) =>
+        chain.then(() =>
+          runTransaction(db, async (tx) => {
+          const c = await tx.get(countersRef);
+          const r = await tx.get(ref('tickets', t.id));
+          if (!r.exists() || r.data().number) return;
+          const next = ((c.data() as Counters | undefined)?.ticket ?? 0) + 1;
+          tx.set(countersRef, { ticket: next }, { merge: true });
+            tx.update(r.ref, { number: padNumber('TK', next) });
+          })
+            .catch((e) => console.warn('Numeración de ticket pendiente', e))
+            .finally(() => ticketNumbering.current.delete(t.id)),
+        ),
+      Promise.resolve(),
+    );
+  }, [tickets, isOffice]);
+
+  // Aviso del navegador cuando llega una solicitud nueva (oficina) o le asignan una visita (técnico).
+  const seenTickets = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!loaded.has('tickets')) return;
+    const relevant = tickets.filter((t) => (isOffice ? t.status === 'nuevo' : t.status === 'asignado'));
+    if (seenTickets.current) notifyTickets(relevant.filter((t) => !seenTickets.current!.has(t.id)), isOffice);
+    seenTickets.current = new Set(relevant.map((t) => t.id));
+  }, [tickets, loaded, isOffice]);
+
   const store: Store = {
     settings,
     catalog,
     reports,
     quotes,
+    tickets,
     users,
     ready,
     isOffice,
@@ -215,6 +272,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveSettings: (s) => {
       const { nextReportNumber, nextQuoteNumber, ...rest } = s;
       bg(setDoc(settingsRef, rest));
+      const pub: PublicInfo = { companyName: s.companyName, phone: s.phone, email: s.email, city: s.city };
+      bg(setDoc(publicRef, pub));
       if (nextReportNumber !== settings.nextReportNumber || nextQuoteNumber !== settings.nextQuoteNumber)
         bg(setDoc(countersRef, { report: nextReportNumber - 1, quote: nextQuoteNumber - 1 }, { merge: true }));
     },
@@ -295,9 +354,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         bg(updateDoc(ref('reports', q.reportId), { quoteId: deleteField(), status: 'enviado' }));
     },
 
+    upsertTicket: (t) => {
+      const current = tickets.find((x) => x.id === t.id);
+      return settle(setDoc(ref('tickets', t.id), { ...t, number: t.number || current?.number || '', updatedAt: new Date().toISOString() }));
+    },
+    setTicketStatus: (id, status, note) => {
+      const now = new Date().toISOString();
+      const event = { at: now, by: profile.name, status, ...(note ? { note } : {}) };
+      return settle(
+        updateDoc(ref('tickets', id), {
+          status,
+          updatedAt: now,
+          history: arrayUnion(event),
+          ...(status === 'terminado' && note ? { closingNotes: note } : {}),
+        }),
+      );
+    },
+    deleteTicket: (id) => bg(deleteDoc(ref('tickets', id))),
+
     updateUser: (userId, patch) => bg(updateDoc(ref('users', userId), patch)),
 
-    exportData: () => JSON.stringify({ settings, catalog, reports, quotes }, null, 2),
+    exportData: () => JSON.stringify({ settings, catalog, reports, quotes, tickets }, null, 2),
 
     importData: async (json) => {
       const d = JSON.parse(json) as Partial<Data>;
@@ -306,10 +383,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await writeMany([
         [settingsRef, rest],
         // nunca se retrocede un consecutivo: se toma el mayor entre la nube y el respaldo
-        [countersRef, { report: Math.max(counters.report ?? 0, nextReportNumber - 1), quote: Math.max(counters.quote ?? 0, nextQuoteNumber - 1) }],
+        [countersRef, { report: Math.max(counters.report ?? 0, nextReportNumber - 1), quote: Math.max(counters.quote ?? 0, nextQuoteNumber - 1), ticket: counters.ticket ?? 0 }],
         ...d.catalog.map((c): [DocumentReference, DocumentData] => [ref('catalog', c.id), c]),
         ...(d.reports ?? []).map((r): [DocumentReference, DocumentData] => [ref('reports', r.id), { ...r, createdBy: r.createdBy ?? profile.uid }]),
         ...(d.quotes ?? []).map((q): [DocumentReference, DocumentData] => [ref('quotes', q.id), q]),
+        ...(d.tickets ?? []).map((t): [DocumentReference, DocumentData] => [ref('tickets', t.id), t]),
       ]);
     },
 

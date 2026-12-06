@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useStore } from '../store';
 import { quoteNumber } from '../utils/format';
 import type { Settings, UserProfile } from '../types';
+import { ShareFormLink } from '../components/TicketTools';
 
 export function SettingsPage() {
   const store = useStore();
@@ -128,6 +129,16 @@ export function SettingsPage() {
       </section>
 
       <section className="card">
+        <h2>Formulario de solicitudes de servicio</h2>
+        <p className="muted">
+          Los clientes piden servicio desde este enlace, sin crear cuenta. Compártalo por WhatsApp Business (respuesta automática o
+          catálogo), en la página web, la firma del correo o un código QR. Muestra el nombre, el teléfono y el correo de la empresa
+          guardados arriba.
+        </p>
+        <ShareFormLink />
+      </section>
+
+      <section className="card">
         <h2>Valores por defecto de cotización</h2>
         <div className="grid">
           <label className="span2">
@@ -232,8 +243,8 @@ function UsersSection() {
     <section className="card">
       <h2>Usuarios {pending > 0 && <span className="badge badge-enviado">{pending} por activar</span>}</h2>
       <p className="muted">
-        Cada persona crea su cuenta desde la pantalla de inicio de sesión y aquí se activa. Los <strong>técnicos</strong> solo ven y
-        llenan informes; la <strong>oficina</strong> ve todo: cotizaciones, catálogo y configuración.
+        Cada persona crea su cuenta desde la pantalla de inicio de sesión y aquí se activa. Los <strong>técnicos</strong> ven su agenda de
+        visitas y llenan informes; la <strong>oficina</strong> ve todo: cotizaciones, catálogo y configuración.
       </p>
       <table className="table">
         <thead>

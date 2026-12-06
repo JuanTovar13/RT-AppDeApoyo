@@ -202,7 +202,7 @@ export function ReportForm() {
                 rows={5}
                 value={aiText}
                 disabled={aiBusy}
-                placeholder="Ej.: Cliente Industrias Ejemplo, bodega en Bogotá. Tirar 120 m de cable 12, un tablero de 12 circuitos y 6 tomas dobles. Escalera dieléctrica 3 días. Técnico y ayudante, 2 días."
+                placeholder="Ej.: Edificio Ejemplo, Bogotá, administradora Ana. Cambiar el disco del grabador por uno de 4 TB e instalar 2 cámaras domo Hikvision. 30 m de cable UTP y 4 conectores. Técnico y ayudante, 1 día."
                 onChange={(e) => setAiText(e.target.value)}
               />
               <div className="row">

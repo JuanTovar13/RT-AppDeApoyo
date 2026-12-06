@@ -182,3 +182,58 @@ export interface UserProfile {
   active: boolean;
   createdAt: string;
 }
+
+// ---------- Tickets de servicio ----------
+/** urgente = hoy mismo; pronto = en 1–2 días; programar = cuando haya agenda */
+export type TicketUrgency = 'urgente' | 'pronto' | 'programar';
+
+export type TicketStatus = 'nuevo' | 'asignado' | 'en_camino' | 'en_sitio' | 'terminado' | 'cancelado';
+
+export interface TicketEvent {
+  at: string;
+  /** nombre de quien hizo el cambio */
+  by: string;
+  status: TicketStatus;
+  note?: string;
+}
+
+export interface Ticket {
+  id: string;
+  /** TK-2026-0001; vacío hasta que la oficina lo numera */
+  number: string;
+  /** web = formulario público; oficina = lo registró la oficina (llamada, WhatsApp…) */
+  source: 'web' | 'oficina';
+  client: string;
+  contact: string;
+  phone: string;
+  email: string;
+  address: string;
+  city: string;
+  serviceType: string;
+  problem: string;
+  urgency: TicketUrgency;
+  status: TicketStatus;
+  /** uid de las personas asignadas (técnicos o el gerente) */
+  assignedTo: string[];
+  assignedNames: string[];
+  /** fecha de la visita (yyyy-mm-dd) y hora aproximada (hh:mm), vacías si no se ha programado */
+  scheduledDate: string;
+  scheduledTime: string;
+  /** indicaciones de la oficina para el técnico */
+  instructions: string;
+  /** lo que hizo el técnico al terminar */
+  closingNotes: string;
+  history: TicketEvent[];
+  /** autorización de tratamiento de datos (Ley 1581) */
+  consent: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Datos de contacto de la empresa que ve el cliente en el formulario público (public/main). */
+export interface PublicInfo {
+  companyName: string;
+  phone: string;
+  email: string;
+  city: string;
+}

@@ -268,3 +268,99 @@ textarea { resize: vertical; }
 @media (max-width: 1280px) {
   .c-wide { display: none; }
 }
+
+/* ---------- Tickets de servicio ---------- */
+.urg-urgente { background: var(--red); color: #fff; }
+.urg-pronto { background: #fff3d6; color: #8a5a00; }
+.urg-programar { background: #e8f3ff; color: #17406b; }
+.tk-nuevo { background: var(--red-soft); color: var(--red-dark); }
+.tk-asignado { background: #e8f3ff; color: #17406b; }
+.tk-en_camino, .tk-en_sitio { background: #fff3d6; color: #8a5a00; }
+.tk-terminado { background: #dff4e4; color: #1d6b33; }
+.tk-cancelado { background: #eee; color: var(--muted); text-decoration: line-through; }
+
+.ticket-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.ticket-card {
+  display: flex; flex-direction: column; gap: 5px; background: #fff; border: 1px solid var(--line);
+  border-left: 5px solid #b6d6f5; border-radius: 10px; padding: 12px 14px; color: var(--text); font-weight: 400;
+}
+.ticket-card:hover { text-decoration: none; border-color: #c9c9c9; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
+.ticket-card.u-urgente, .visit.u-urgente { border-left-color: var(--red); }
+.ticket-card.u-pronto, .visit.u-pronto { border-left-color: #e8b64a; }
+.ticket-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 0.8rem; }
+.ticket-ago { margin-left: auto; }
+.ticket-client { font-size: 1.02rem; }
+.ticket-where, .ticket-assign { font-size: 0.85rem; color: var(--gray-dark); }
+.ticket-problem { margin: 0; font-size: 0.88rem; color: var(--gray-dark); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.share-link { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.share-link.compact { margin-bottom: 14px; font-size: 0.85rem; }
+.share-url { overflow-wrap: anywhere; font-weight: 600; }
+
+.nav-badge {
+  display: inline-block; min-width: 18px; padding: 0 5px; margin-left: auto; border-radius: 99px; background: var(--red);
+  color: #fff; font-size: 0.68rem; line-height: 18px; text-align: center; font-style: normal; vertical-align: top;
+}
+.sidebar nav a.active .nav-badge { background: #fff; color: var(--red); }
+
+.people { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.person { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.person input { width: auto; }
+.person small { margin-left: auto; }
+.person.on { border-color: var(--red); background: var(--red-soft); }
+.contact-links { margin-top: 12px; }
+.history { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.history li { border-left: 3px solid var(--line); padding-left: 10px; font-size: 0.88rem; }
+.history .muted { font-size: 0.78rem; }
+
+/* Agenda */
+.agenda-group { margin-bottom: 18px; }
+.agenda-group h2 { display: flex; align-items: center; gap: 6px; }
+.agenda-group .count, details .count { background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 0 8px; font-size: 0.78rem; }
+.g-atrasados h2 { color: var(--red); }
+.visit {
+  background: #fff; border: 1px solid var(--line); border-left: 6px solid #b6d6f5; border-radius: 12px;
+  padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px;
+}
+.visit.s-en_camino, .visit.s-en_sitio { box-shadow: 0 0 0 2px #f0d48a; }
+.visit-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.visit-when { font-weight: 700; font-size: 1.05rem; margin-right: 4px; text-transform: capitalize; }
+.visit-no { margin-left: auto; font-size: 0.8rem; }
+.visit h3 { margin: 2px 0 0; font-size: 1.1rem; }
+.visit-where { font-size: 0.95rem; }
+.visit-problem, .visit-instructions, .visit-meta { margin: 0; }
+.visit-instructions { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.visit-actions, .visit-next { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.visit-next { justify-content: flex-end; }
+.visit-close { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--gray-dark); }
+.done-row { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+details summary { cursor: pointer; display: flex; gap: 8px; align-items: center; }
+details[open] summary { margin-bottom: 8px; }
+
+/* Formulario público */
+.auth-card.public-card { max-width: 620px; }
+.public-card .grid label { text-align: left; }
+.urgency-pick { border: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.urgency-pick legend { font-size: 0.82rem; font-weight: 600; color: var(--gray-dark); margin-bottom: 6px; padding: 0; }
+.urgency-option {
+  display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+  cursor: pointer; font-size: 0.78rem; color: var(--muted);
+}
+.urgency-option input { position: absolute; opacity: 0; pointer-events: none; }
+.urgency-option strong { color: var(--text); font-size: 0.92rem; }
+.urgency-option.on.u-urgente { border-color: var(--red); background: var(--red-soft); }
+.urgency-option.on.u-pronto { border-color: #e8b64a; background: #fff8e6; }
+.urgency-option.on.u-programar { border-color: #7fb3e6; background: #eef6ff; }
+.urgency-option:focus-within { outline: 2px solid rgba(196, 30, 36, 0.25); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.85rem; text-align: left; }
+.check input { width: auto; margin-top: 3px; }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+@media (max-width: 760px) {
+  .ticket-list { grid-template-columns: 1fr; }
+  .urgency-pick { grid-template-columns: 1fr; }
+  .visit-actions .btn { flex: 1 1 auto; text-align: center; padding: 11px 10px; }
+  .visit-next .btn.primary { flex: 1; padding: 13px; font-size: 1rem; }
+  .sidebar nav a { position: relative; }
+  .sidebar nav .nav-badge { position: absolute; top: 3px; left: calc(50% + 6px); margin: 0; }
+}

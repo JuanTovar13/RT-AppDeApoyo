@@ -1,6 +1,7 @@
 # RT Link
 
-App de RT Soluciones de Ingeniería que sirve de puente entre los **informes de trabajo en sitio** y la **oficina de cotizaciones**.
+App de RT Soluciones de Ingeniería para las **solicitudes de servicio** de los clientes (tickets y agenda de técnicos)
+y el paso de los **informes de trabajo en sitio** a las **cotizaciones**.
 El técnico registra lo que se necesita (materiales, equipos, mano de obra) y la oficina
 convierte el informe en una cotización con un clic: los costos se calculan con el
 catálogo de precios y el resultado se descarga en PDF con la imagen de RT.
@@ -16,7 +17,25 @@ npm run build    # compilación para producción en /dist
 Los datos y los usuarios están en Firebase (proyecto `rt-link-890dc`). La puesta en marcha, los roles
 y el uso con emuladores están en [`FIREBASE.md`](FIREBASE.md). La app está publicada en Vercel.
 
-## Flujo
+## Tickets de servicio
+
+1. **El cliente pide el servicio** en el formulario público `…/#/solicitud` (sin cuenta): datos, dirección, qué pasa y qué
+   tan urgente es (*Urgente* = hoy, *Pronto* = 1–2 días, *Programar*). El enlace está en **Configuración** y en **Tickets**
+   para compartirlo por WhatsApp Business, la web o un QR. Lo que llega por llamada se registra con **+ Registrar solicitud**.
+2. **La oficina / el gerente** ve la bandeja **Tickets → Por asignar**, ordenada por urgencia y antigüedad. En cada ticket
+   elige quién va (técnicos o él mismo), la fecha, la hora y las indicaciones; la app avisa si esas personas ya tienen
+   visitas ese día y si va menos personal del mínimo. Cada ticket recibe un consecutivo `TK-2026-0001`.
+3. **El técnico** abre la app en **Mi agenda**: visitas atrasadas, de hoy, de mañana y próximas, con la dirección (botón
+   *Cómo llegar* a Google Maps), *Llamar*, *WhatsApp*, el problema y las indicaciones. Avanza la visita con
+   *Voy en camino → Llegué al sitio → Terminar visita* (al terminar escribe qué se hizo). La oficina ve cada cambio en el
+   historial del ticket al instante.
+4. **Avisos:** con **🔔 Activar avisos**, el navegador avisa a la oficina cuando llega una solicitud y al técnico cuando le
+   asignan una visita, mientras la app esté abierta. El menú muestra cuántas hay pendientes.
+
+Las reglas de Firestore solo dejan al cliente crear solicitudes nuevas (sin ver ninguna); cada técnico ve únicamente
+sus tickets y solo puede cambiar el estado y sus notas.
+
+## Cotizaciones
 
 1. **Informe de campo** (`Informes de campo → Nuevo`): datos del cliente, descripción, y
    las cantidades de equipos, materiales eléctricos y mano de obra. Los ítems se eligen del catálogo

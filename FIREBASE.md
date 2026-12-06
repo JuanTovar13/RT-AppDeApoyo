@@ -13,6 +13,7 @@ En la [consola de Firebase](https://console.firebase.google.com/project/rt-link-
 2. **Firestore Database → Crear base de datos.** Ubicación sugerida: `southamerica-east1` (São Paulo) o
    `us-east1`. No se puede cambiar después. Empiece en *modo de producción*.
 3. **Firestore Database → Reglas:** pegue el contenido de `firestore.rules` y pulse *Publicar*.
+   **Cada vez que cambie `firestore.rules` hay que volver a publicarlas** (por ejemplo, para los tickets de servicio).
    (Con la CLI de Firebase también se puede: `npm run deploy:rules`, tras `npx firebase-tools login`.)
 4. **Authentication → Configuración → Dominios autorizados:** agregue el dominio de Vercel
    (ej. `rt-link.vercel.app`) y su dominio propio si lo conectan.

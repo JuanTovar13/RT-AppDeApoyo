@@ -1,5 +1,5 @@
 import type { CatalogItem, LaborLine, Quote, QuoteLine, QuoteTotals, Settings, WorkReport } from '../types';
-import { uid } from './format';
+import { today, uid } from './format';
 
 export const lineTotal = (l: QuoteLine) => (l.quantity || 0) * (l.unitPrice || 0);
 
@@ -102,7 +102,7 @@ export function quoteFromReport(report: WorkReport, catalog: CatalogItem[], sett
     number,
     reportId: report.id,
     reportNumber: report.number,
-    date: new Date().toISOString().slice(0, 10),
+    date: today(),
     validityDays: settings.validityDays,
     client: report.client,
     clientNit: report.clientNit,

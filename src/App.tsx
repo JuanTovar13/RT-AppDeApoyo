@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { HashRouter, Route, Routes, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
 import { StoreProvider, useStore } from './store';
@@ -12,6 +12,10 @@ import { QuoteEditor } from './pages/QuoteEditor';
 import { Catalog } from './pages/Catalog';
 import { SettingsPage } from './pages/SettingsPage';
 import { Login, PendingApproval } from './pages/Login';
+import { PublicRequest } from './pages/PublicRequest';
+import { Tickets } from './pages/Tickets';
+import { TicketEditor } from './pages/TicketEditor';
+import { Agenda } from './pages/Agenda';
 
 /** Fuerza a recrear el formulario cuando cambia el id en la URL */
 function Keyed({ children }: { children: (id: string) => ReactNode }) {
@@ -41,6 +45,9 @@ function AppRoutes() {
             <>
               <Route index element={<Dashboard />} />
               {reportRoutes}
+              <Route path="tickets" element={<Tickets />} />
+              <Route path="tickets/:id" element={<Keyed>{(id) => <TicketEditor key={id} id={id} />}</Keyed>} />
+              <Route path="agenda" element={<Agenda />} />
               <Route path="informes/:id/cotizar" element={<CreateQuote />} />
               <Route path="cotizaciones" element={<Quotes />} />
               <Route path="cotizaciones/:id" element={<Keyed>{(id) => <QuoteEditor key={id} />}</Keyed>} />
@@ -50,9 +57,9 @@ function AppRoutes() {
             </>
           ) : (
             <>
-              <Route index element={<Reports />} />
+              <Route index element={<Agenda />} />
               {reportRoutes}
-              <Route path="*" element={<Reports />} />
+              <Route path="*" element={<Agenda />} />
             </>
           )}
         </Route>
@@ -73,7 +80,17 @@ function Gate() {
   );
 }
 
+/** El formulario de solicitudes es público: no pasa por el inicio de sesión. */
+const isPublic = () => location.hash.startsWith('#/solicitud');
+
 export function App() {
+  const [pub, setPub] = useState(isPublic);
+  useEffect(() => {
+    const h = () => setPub(isPublic());
+    window.addEventListener('hashchange', h);
+    return () => window.removeEventListener('hashchange', h);
+  }, []);
+  if (pub) return <PublicRequest />;
   return (
     <AuthProvider>
       <Gate />

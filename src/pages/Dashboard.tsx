@@ -3,9 +3,12 @@ import { useStore } from '../store';
 import { computeTotals } from '../utils/calc';
 import { fmtDate, money } from '../utils/format';
 import { StatusBadge } from '../components/StatusBadge';
+import { TicketCard } from '../components/TicketCard';
+import { byUrgency } from '../utils/tickets';
 
 export function Dashboard() {
-  const { reports, quotes } = useStore();
+  const { reports, quotes, tickets } = useStore();
+  const newTickets = tickets.filter((t) => t.status === 'nuevo').sort(byUrgency);
   const navigate = useNavigate();
   const pending = reports.filter((r) => r.status === 'enviado');
   const approved = quotes.filter((q) => q.status === 'aprobada');
@@ -16,12 +19,26 @@ export function Dashboard() {
       <header className="page-head">
         <div>
           <h1>Panel principal</h1>
-          <p className="muted">Del informe de campo a la cotización en PDF, en un solo paso.</p>
+          <p className="muted">Solicitudes de servicio, informes de campo y cotizaciones.</p>
         </div>
         <Link className="btn primary" to="/informes/nuevo">
           + Nuevo informe de campo
         </Link>
       </header>
+
+      {newTickets.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Solicitudes de servicio por asignar ({newTickets.length})</h2>
+            <Link to="/tickets">Ver tickets →</Link>
+          </div>
+          <div className="ticket-list">
+            {newTickets.slice(0, 4).map((t) => (
+              <TicketCard key={t.id} t={t} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="stats">
         <div className="stat">
