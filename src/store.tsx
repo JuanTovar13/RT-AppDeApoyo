@@ -18,7 +18,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { useAuth } from './auth';
-import type { CatalogItem, OrderPhoto, PublicInfo, Quote, ServiceOrder, Settings, Ticket, TicketStatus, UserProfile } from './types';
+import type { CatalogItem, OrderPhoto, PublicInfo, Quote, ServiceOrder, Settings, Survey, Ticket, TicketStatus, UserProfile } from './types';
 import { DEFAULT_SETTINGS, SEED_CATALOG } from './data/seed';
 import { padNumber, quoteNumber, today, uid } from './utils/format';
 import { normalizeTicket, notifyTickets } from './utils/tickets';
@@ -57,6 +57,8 @@ interface Data {
   tickets: Ticket[];
   /** oficina: todas las órdenes de servicio; técnico: las que él hizo */
   orders: ServiceOrder[];
+  /** solo la oficina: encuestas de satisfacción */
+  surveys: Survey[];
   users: UserProfile[];
 }
 
@@ -83,6 +85,8 @@ interface Store extends Data {
   /** Guarda la orden de servicio. Devuelve false si falló. El número se asigna cuando hay conexión. */
   upsertOrder: (o: ServiceOrder) => Promise<boolean>;
   deleteOrder: (id: string) => void;
+  /** Crea la encuesta de satisfacción de una orden y devuelve su id (se guarda sola al volver la señal). */
+  createSurvey: (o: ServiceOrder) => string;
   /** asigna (si falta) y devuelve el número de la orden; necesita conexión */
   numberOrder: (id: string) => Promise<string>;
   loadOrderPhotos: (orderId: string) => Promise<OrderPhoto[]>;
@@ -146,6 +150,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [orders, setOrders] = useState<ServiceOrder[]>([]);
+  const [surveys, setSurveys] = useState<Survey[]>([]);
   const [loaded, setLoaded] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -177,6 +182,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (isOffice) {
       subs.push(
         onSnapshot(
+          collection(db, 'surveys'),
+          (s) => (setSurveys(s.docs.map((d) => ({ ...(d.data() as Survey), id: d.id }))), done('surveys')),
+          onErr('surveys'),
+        ),
+        onSnapshot(
           collection(db, 'quotes'),
           (s) => (setQuotes(sortByCreated(s.docs.map((d) => ({ ...(d.data() as Quote), id: d.id })))), done('quotes')),
           onErr('quotes'),
@@ -193,7 +203,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => subs.forEach((u) => u());
   }, [isOffice, profile.uid]);
 
-  const needed = ['settings', 'counters', 'catalog', 'tickets', 'orders', ...(isOffice ? ['quotes', 'users'] : [])];
+  const needed = ['settings', 'counters', 'catalog', 'tickets', 'orders', ...(isOffice ? ['quotes', 'users', 'surveys'] : [])];
   const ready = needed.every((k) => loaded.has(k));
 
   const settings: Settings = {
@@ -288,6 +298,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     quotes,
     tickets,
     orders,
+    surveys,
     users,
     ready,
     isOffice,
@@ -374,6 +385,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const current = orders.find((x) => x.id === o.id);
       // mailedAt y quoteId los escribe otro (el servidor / la cotización): no se pisan
       const { mailedAt: _m, quoteId: _q, ...rest } = o;
+      if (!rest.surveyId) delete rest.surveyId;
       return settle(
         setDoc(
           ref('orders', o.id),
@@ -381,6 +393,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...rest,
             ...(isOffice && current?.quoteId ? { quoteId: current.quoteId } : {}),
             ...(isOffice && current?.mailedAt ? { mailedAt: current.mailedAt } : {}),
+            ...(current?.surveyId && !o.surveyId ? { surveyId: current.surveyId } : {}),
             number: o.number || current?.number || '',
             updatedAt: new Date().toISOString(),
           },
@@ -388,12 +401,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       );
     },
     deleteOrder: (id) => {
+      const sid = orders.find((o) => o.id === id)?.surveyId;
+      if (sid) bg(deleteDoc(ref('surveys', sid)));
       // primero las fotos (la regla de las fotos consulta la orden)
       bg(
         getDocs(collection(db, 'orders', id, 'photos'))
           .then((s) => Promise.all(s.docs.map((d) => deleteDoc(d.ref))))
           .then(() => deleteDoc(ref('orders', id))),
       );
+    },
+    createSurvey: (o) => {
+      // id aleatorio de Firestore (20 caracteres): es la llave del enlace del correo
+      const r = doc(collection(db, 'surveys'));
+      const sv: Omit<Survey, 'id'> = {
+        orderId: o.id,
+        orderNumber: o.number,
+        client: o.client,
+        date: o.date,
+        serviceType: [o.serviceType, o.system].filter(Boolean).join(' · '),
+        technicians: o.technicians,
+        createdBy: profile.uid,
+        createdAt: new Date().toISOString(),
+        rating: 0,
+        comment: '',
+        answeredAt: '',
+      };
+      bg(setDoc(r, sv));
+      return r.id;
     },
     numberOrder: (id) => assignOrderNumber(id),
     loadOrderPhotos: async (orderId) => {

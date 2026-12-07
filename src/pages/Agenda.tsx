@@ -99,11 +99,11 @@ function VisitCard({ t }: { t: Ticket }) {
   const crew = t.assignedNames.filter((_, i) => t.assignedTo[i] !== profile.uid);
   const next = NEXT[t.status];
   // si ya empezó la orden de esta visita, se retoma
-  const draft = orders.find((o) => o.ticketId === t.id && o.status === 'borrador' && o.createdBy === profile.uid);
+  const draft = orders.find((o) => o.ticketId === t.id && o.status !== 'firmada' && o.createdBy === profile.uid);
 
   const advance = async () => {
     if (!next) return;
-    // la visita se termina al cerrar la orden de servicio con la firma del cliente
+    // la visita se termina al entregar la orden de servicio con la firma del cliente
     if (next.to === 'terminado') return navigate(draft ? `/ordenes/${draft.id}` : `/ordenes/nueva?ticket=${t.id}`);
     setBusy(true);
     await setTicketStatus(t.id, next.to);

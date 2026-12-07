@@ -26,7 +26,7 @@ export const orderFileName = (o: ServiceOrder) => {
   return `${o.number || 'OS'}${safe ? '_' + safe : ''}.pdf`;
 };
 
-/** PDF de la orden de servicio: datos, trabajo, fotos, calificación y firma del cliente. */
+/** PDF de la orden de servicio: datos, trabajo, fotos y firma del cliente. */
 export async function buildOrderPdf(o: ServiceOrder, photos: OrderPhoto[], s: Settings): Promise<jsPDF> {
   const doc = new jsPDF({ unit: 'mm', format: 'letter', compress: true }) as DocWithTable;
   const W = doc.internal.pageSize.getWidth();
@@ -164,21 +164,19 @@ export async function buildOrderPdf(o: ServiceOrder, photos: OrderPhoto[], s: Se
     }
   }
 
-  // ---------- Calificación y firma ----------
+  // ---------- Firma ----------
+  // la calificación va aparte, en la encuesta por correo; solo las órdenes viejas traen la del sitio
   ensure(48);
   y += 2;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.setTextColor(...RED);
-  doc.text('VALORACIÓN DEL CLIENTE', M, y);
-  if (o.rating > 0) for (let i = 0; i < 5; i++) star(doc, M + 64 + i * 7, y - 1.3, 2.8, i < o.rating);
-  else {
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(120);
-    doc.text('No calificó', M + 60, y);
+  if (o.rating > 0) {
+    doc.setTextColor(...RED);
+    doc.text('VALORACIÓN EN EL SITIO', M, y);
+    for (let i = 0; i < 5; i++) star(doc, M + 64 + i * 7, y - 1.3, 2.8, i < o.rating);
+    y += 8;
+    doc.setFont('helvetica', 'bold');
   }
-  y += 8;
-  doc.setFont('helvetica', 'bold');
   doc.setTextColor(...RED);
   doc.text('FIRMA DE ACEPTACIÓN DEL CLIENTE', M, y);
   y += 2;

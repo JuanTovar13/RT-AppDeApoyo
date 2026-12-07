@@ -37,14 +37,21 @@ sus tickets y solo puede cambiar el estado y sus notas.
 Reemplazan el formulario de Jotform. El técnico la abre desde la visita (sale llena con los datos del ticket) o con
 **+ Orden sin ticket**, y anota diagnóstico, trabajo realizado, equipos/materiales usados, estado final y, si hace falta,
 **qué hay que cotizar**. Agrega hasta 8 fotos (se reducen a ~150 KB cada una) y le pasa el celular al cliente para que
-califique con estrellas y firme con el dedo. Al tocar **Cerrar y enviar**:
+firme con el dedo (la calificación ya no se pide en el sitio: va en la encuesta por correo). El técnico solo tiene **Guardar**: si la orden está
+completa y firmada queda **Por revisar** (el ticket pasa a *Terminado* con el trabajo realizado y el enlace a la
+orden); si le falta algo, queda en borrador. Puede corregirla mientras la oficina no la cierre, pero no la envía.
+
+La oficina la ve en el panel y en *Por revisar*, completa lo que el técnico dejó por fuera y toca **Cerrar y enviar**:
 
 - la orden queda cerrada (el técnico ya no la puede cambiar) con consecutivo `OS-2026-0001`;
-- el ticket pasa a *Terminado* con el trabajo realizado y el enlace a la orden;
-- el PDF (datos, fotos, calificación y firma) llega por correo a **soporte@rtsoldeing.com**, con copia al cliente si dejó su correo.
+- el PDF (datos, fotos y firma) llega por correo a **soporte@rtsoldeing.com**;
+- si el cliente dejó su correo, le llega aparte el PDF con una **encuesta de satisfacción**: toca una de las cinco
+  estrellas, puede dejar un comentario y la responde una sola vez, sin cuenta. Como la contesta con calma y sin el
+  técnico al lado, refleja mejor su opinión que las estrellas en el sitio. La oficina ve la respuesta en la orden y
+  en la columna *Encuesta* de la lista; nadie puede cambiarla.
 
-Sin señal, la orden se guarda en el celular y se sincroniza sola; el correo se envía después con **Enviar por correo**
-(la lista marca las órdenes *Sin enviar*). La oficina ve en **Órdenes → Por cotizar** las que piden cotización y con
+Sin señal, el técnico guarda la orden en el celular y se sincroniza sola. Si el correo falla al cerrar, la oficina
+la reenvía con **Enviar por correo** (la lista marca las órdenes *Sin enviar*). La oficina ve en **Órdenes → Por cotizar** las que piden cotización y con
 **Crear cotización** abre una cotización con el cliente, la dirección y lo que hay que cotizar ya escritos.
 
 Cada solicitud que llega por el formulario web también se envía por correo a **ingenieria@rtsoldeing.com**.

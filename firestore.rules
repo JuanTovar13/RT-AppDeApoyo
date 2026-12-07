@@ -106,25 +106,40 @@ service cloud.firestore {
       allow read: if isOffice() || resource == null || myOrder();
       allow create: if isOffice()
         || (isActive() && request.resource.data.createdBy == request.auth.uid
-            && request.resource.data.status in ['borrador', 'firmada']
+            && request.resource.data.status in ['borrador', 'entregada']
             && !request.resource.data.keys().hasAny(['mailedAt', 'quoteId']));
       allow update: if isOffice()
-        || (myOrder() && resource.data.status == 'borrador'
+        // el técnico la guarda (borrador) o la entrega completa; cerrarla y enviarla le toca a la oficina
+        || (myOrder() && resource.data.status in ['borrador', 'entregada']
             && request.resource.data.createdBy == request.auth.uid
-            && request.resource.data.status in ['borrador', 'firmada']
+            && request.resource.data.status in ['borrador', 'entregada']
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mailedAt', 'quoteId']))
         || (myOrder() && resource.data.number == ''
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number']))
-        || (myOrder() && resource.data.status == 'firmada'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mailedAt', 'mailedTo']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number']));
       allow delete: if isOffice() || (myOrder() && resource.data.status == 'borrador');
 
       function order() { return get(/databases/$(database)/documents/orders/$(id)).data; }
       match /photos/{photo} {
         allow read: if isOffice() || (isActive() && order().createdBy == request.auth.uid);
         allow create, delete: if isOffice()
-          || (isActive() && order().createdBy == request.auth.uid && order().status == 'borrador');
+          || (isActive() && order().createdBy == request.auth.uid && order().status in ['borrador', 'entregada']);
       }
+    }
+
+    // Encuesta de satisfacción del cliente. El id aleatorio va en el enlace del correo y es la llave: quien lo tiene la
+    // lee y la responde una sola vez, sin cuenta (listar sigue prohibido). La crea quien cierra la orden, sin respuesta;
+    // nadie, ni la oficina, puede cambiar después lo que contestó el cliente.
+    match /surveys/{id} {
+      allow get: if true;
+      allow list: if isOffice();
+      allow create: if (isOffice() || (isActive() && request.resource.data.createdBy == request.auth.uid))
+        && request.resource.data.rating == 0 && request.resource.data.comment == '' && request.resource.data.answeredAt == ''
+        && request.resource.data.orderId is string;
+      allow update: if resource.data.answeredAt == ''
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'comment', 'answeredAt'])
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && str(request.resource.data.comment, 0, 1000) && str(request.resource.data.answeredAt, 10, 40);
+      allow delete: if isOffice();
     }
   }
 }

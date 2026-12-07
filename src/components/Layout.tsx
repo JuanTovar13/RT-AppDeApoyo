@@ -27,8 +27,10 @@ export function Layout() {
   const badges: Record<string, number> = {
     '/tickets': tickets.filter((t) => t.status === 'nuevo').length,
     [isOffice ? '/agenda' : '/']: mine,
-    // oficina: órdenes que piden cotización; técnico: las suyas que no han salido por correo
-    '/ordenes': orders.filter((o) => o.status === 'firmada' && (isOffice ? o.needsQuote && !o.quoteId : !o.mailedAt)).length,
+    // oficina: órdenes por revisar o que piden cotización; técnico: las suyas que aún no ha terminado
+    '/ordenes': orders.filter((o) =>
+      isOffice ? o.status === 'entregada' || (o.status === 'firmada' && o.needsQuote && !o.quoteId) : o.status === 'borrador',
+    ).length,
   };
   const out = () => confirm('¿Cerrar sesión?') && signOut();
 

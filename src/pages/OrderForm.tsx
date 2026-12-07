@@ -8,12 +8,14 @@ import { MAX_PHOTOS, ORDER_TYPES, RESULT, emptyOrder, missingForClose, orderFrom
 import { SERVICE_TYPES, isOpen } from '../utils/tickets';
 import { sendOrderMail } from '../utils/mail';
 
+const isValidEmail = (v: string) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(v.trim());
+
 const hhmm = () => new Date().toTimeString().slice(0, 5);
 
 /** Orden de servicio: la llena el técnico en el sitio y la firma el cliente en el celular. */
 export function OrderForm({ id }: { id: string }) {
   const store = useStore();
-  const { orders, tickets, profile, isOffice, settings } = store;
+  const { orders, tickets, surveys, profile, isOffice, settings } = store;
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const isNew = id === 'nueva';
@@ -45,13 +47,17 @@ export function OrderForm({ id }: { id: string }) {
       </div>
     );
 
-  const live = existing ?? o;
+  // la orden recién creada (ruta /ordenes/nueva) también se sigue en vivo: número, envío por correo…
+  const live = existing ?? orders.find((x) => x.id === o.id) ?? o;
   const number = live.number || o.number;
   const signed = live.status === 'firmada';
+  const delivered = live.status === 'entregada';
   // el técnico ya no la cambia después de firmada; la oficina sí puede corregir datos
   const locked = signed && !isOffice;
   const set = <K extends keyof ServiceOrder>(k: K, v: ServiceOrder[K]) => setO((p) => p && { ...p, [k]: v });
-  const current = (): ServiceOrder => ({ ...o, photoCount: photos.length, number });
+  const current = (): ServiceOrder => ({ ...o, photoCount: photos.length, number, surveyId: o.surveyId || live.surveyId });
+  const survey = live.surveyId ? surveys.find((s) => s.id === live.surveyId) : undefined;
+  const clientMail = (x: ServiceOrder) => copyToClient && isValidEmail(x.email);
 
   const ensureStored = async () => {
     if (stored.current) return;
@@ -84,11 +90,25 @@ export function OrderForm({ id }: { id: string }) {
     setPhotos((xs) => xs.filter((x) => x.id !== p.id));
   };
 
-  const saveDraft = async () => {
+  /** Guarda la orden. La del técnico queda «por revisar» cuando ya está completa y firmada: la oficina la cierra y la envía. */
+  const save = async () => {
     if (!o.client.trim()) return alert('Escriba el cliente.');
+    if (o.email.trim() && !isValidEmail(o.email)) return alert('Revise el correo del cliente: no parece válido.');
+    let next = current();
+    if (!isOffice) {
+      const missing = missingForClose(next);
+      const done = missing.length === 0;
+      if (!done && next.signature) alert(`Se guardó, pero falta ${missing.join(', ')}. La oficina la recibe cuando esté completa.`);
+      next = done
+        ? { ...next, status: 'entregada', time: live.status === 'entregada' ? next.time : hhmm(), signerName: next.signerName.trim() || next.attendedBy }
+        : { ...next, status: 'borrador' };
+    }
     setBusy('save');
-    const ok = await store.upsertOrder(current());
+    const ok = await store.upsertOrder(next);
     stored.current = true;
+    // la visita queda terminada en el ticket cuando el técnico entrega la orden
+    if (ok && next.status === 'entregada' && ticket && isOpen(ticket) && ticket.assignedTo.includes(profile.uid))
+      await store.closeTicketWithOrder(ticket.id, next);
     setBusy('');
     if (ok) navigate('/ordenes');
   };
@@ -98,13 +118,19 @@ export function OrderForm({ id }: { id: string }) {
     setBusy('mail');
     setMailMsg(null);
     try {
+      // la oficina puede agregar el correo del cliente después: la encuesta se crea al reenviar
+      if (isOffice && clientMail(order) && !order.surveyId) {
+        order = { ...order, surveyId: store.createSurvey(order) };
+        setO(order);
+        await store.upsertOrder(order);
+      }
       let n = order.number;
       if (!n && navigator.onLine) n = await store.numberOrder(order.id).catch(() => '');
-      const err = await sendOrderMail({ ...order, number: n }, photos, settings, copyToClient && !!order.email.trim());
+      const err = await sendOrderMail({ ...order, number: n }, photos, settings, clientMail(order));
       setMailMsg(
         err
           ? { ok: false, text: err }
-          : { ok: true, text: `Enviada a soporte${copyToClient && order.email.trim() ? ` y a ${order.email.trim()}` : ''}.` },
+          : { ok: true, text: `Enviada a soporte${clientMail(order) ? ` y a ${order.email.trim()} (con la encuesta de satisfacción)` : ''}.` },
       );
     } finally {
       setBusy('');
@@ -115,13 +141,17 @@ export function OrderForm({ id }: { id: string }) {
     const missing = missingForClose(o).filter((m) => m !== 'la firma del cliente');
     if (missing.length) return alert(`Falta ${missing.join(', ')}.`);
     if (!o.signature && !confirm('El cliente no ha firmado. ¿Cerrar la orden sin firma?')) return;
-    if (!o.rating && !confirm('El cliente no calificó el servicio. ¿Cerrar así?')) return;
-    const closed: ServiceOrder = { ...current(), status: 'firmada', time: hhmm(), signerName: o.signerName.trim() || o.attendedBy };
+    if (o.email.trim() && !isValidEmail(o.email)) return alert('Revise el correo del cliente: no parece válido.');
+    // la hora es la de la visita: si el técnico ya la entregó, se conserva
+    const time = live.status === 'entregada' && o.time ? o.time : hhmm();
+    const closed: ServiceOrder = { ...current(), status: 'firmada', time, signerName: o.signerName.trim() || o.attendedBy };
+    // la encuesta de satisfacción va en el correo al cliente: se crea antes de cerrar
+    if (clientMail(closed) && !closed.surveyId) closed.surveyId = store.createSurvey(closed);
     setBusy('close');
     const ok = await store.upsertOrder(closed);
     stored.current = true;
     // la visita queda terminada en el ticket con lo que dice la orden
-    if (ok && ticket && isOpen(ticket) && (isOffice || ticket.assignedTo.includes(profile.uid))) await store.closeTicketWithOrder(ticket.id, closed);
+    if (ok && ticket && isOpen(ticket)) await store.closeTicketWithOrder(ticket.id, closed);
     setO(closed);
     setBusy('');
     if (ok) await mail(closed);
@@ -154,7 +184,9 @@ export function OrderForm({ id }: { id: string }) {
         <div>
           <h1>
             Orden de servicio {number || (isNew ? 'nueva' : '(número pendiente)')}{' '}
-            <span className={`badge ${signed ? 'b-ok' : 'b-draft'}`}>{signed ? 'Cerrada' : 'Borrador'}</span>
+            <span className={`badge ${signed ? 'b-ok' : delivered ? 'b-warn' : 'b-draft'}`}>
+              {signed ? 'Cerrada' : delivered ? 'Por revisar' : 'Borrador'}
+            </span>
           </h1>
           <p className="muted">
             {ticket ? (
@@ -163,7 +195,15 @@ export function OrderForm({ id }: { id: string }) {
                 {' · '}
               </>
             ) : null}
-            {signed ? `Cerrada el ${fmtDate(live.date)} a las ${live.time}` : 'Llénela en el sitio y pídale al cliente que firme al final.'}
+            {signed
+              ? `Cerrada el ${fmtDate(live.date)} a las ${live.time}`
+              : isOffice
+                ? delivered
+                  ? 'El técnico la entregó. Revísela, complete lo que falte y ciérrela para enviarla a soporte y al cliente.'
+                  : 'El técnico aún no la ha terminado. Puede completarla y cerrarla desde aquí.'
+                : delivered
+                  ? 'Entregada a la oficina: la revisan y la envían. Mientras no la cierren, todavía puede corregirla.'
+                  : 'Llénela en el sitio, pídale al cliente que firme y guárdela: la oficina la revisa y la envía.'}
           </p>
         </div>
         <Link className="btn ghost" to="/ordenes">
@@ -171,7 +211,7 @@ export function OrderForm({ id }: { id: string }) {
         </Link>
       </header>
 
-      {signed && (
+      {signed && isOffice && (
         <div className={live.mailedAt ? 'alert info' : 'alert'}>
           {live.mailedAt
             ? `Enviada por correo el ${new Date(live.mailedAt).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}.`
@@ -312,22 +352,10 @@ export function OrderForm({ id }: { id: string }) {
 
         <section className="card">
           <h2>Cierre con el cliente</h2>
-          <p className="muted">Pásele el celular al cliente para que califique y firme.</p>
-          <div className="rating" role="radiogroup" aria-label="Valoración del servicio">
-            <span>Valoración del servicio:</span>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                type="button"
-                key={n}
-                className={n <= o.rating ? 'star on' : 'star'}
-                aria-label={`${n} estrella${n > 1 ? 's' : ''}`}
-                disabled={signed}
-                onClick={() => set('rating', n === o.rating ? 0 : n)}
-              >
-                ★
-              </button>
-            ))}
-          </div>
+          <p className="muted">
+            Pásele el celular al cliente para que firme. La calificación del servicio no se pide aquí: le llega al cliente por
+            correo en una encuesta, para que la responda con calma.
+          </p>
           <SignaturePad value={o.signature} onChange={(v) => set('signature', v)} disabled={signed} />
           <div className="grid">
             <label className="span2">
@@ -335,18 +363,40 @@ export function OrderForm({ id }: { id: string }) {
               <input value={o.signerName} placeholder={o.attendedBy} disabled={signed} onChange={(e) => set('signerName', e.target.value)} />
             </label>
             <label className="span2">
-              Correo del cliente (para enviarle copia)
+              Correo del cliente (copia y encuesta)
               <input type="email" value={o.email} onChange={(e) => set('email', e.target.value)} />
             </label>
           </div>
-          {o.email.trim() && (
+          {isOffice && o.email.trim() && (
             <label className="check">
               <input type="checkbox" checked={copyToClient} onChange={(e) => setCopyToClient(e.target.checked)} />
-              <span>Enviarle copia del PDF al cliente</span>
+              <span>Enviarle al cliente la copia del PDF y la encuesta de satisfacción</span>
             </label>
           )}
         </section>
       </fieldset>
+
+      {isOffice && signed && (
+        <section className="card">
+          <h2>Encuesta de satisfacción</h2>
+          {!live.surveyId ? (
+            <p className="muted">No se envió encuesta (la orden no tiene correo del cliente o no se le envió copia).</p>
+          ) : !survey ? (
+            <p className="muted">Enviada; aún no se ha sincronizado.</p>
+          ) : survey.answeredAt ? (
+            <>
+              <p className="survey-stars" aria-label={`${survey.rating} de 5 estrellas`}>
+                {'★'.repeat(survey.rating)}
+                <span>{'★'.repeat(5 - survey.rating)}</span> {survey.rating}/5
+              </p>
+              {survey.comment ? <p className="note">«{survey.comment}»</p> : <p className="muted">Sin comentarios.</p>}
+              <p className="muted">Respondida el {new Date(survey.answeredAt).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}.</p>
+            </>
+          ) : (
+            <p className="muted">Enviada al cliente; aún no responde.</p>
+          )}
+        </section>
+      )}
 
       <div className="actions sticky">
         {isOffice && !isNew && (
@@ -364,7 +414,7 @@ export function OrderForm({ id }: { id: string }) {
           </button>
         )}
         <span className="spacer" />
-        {signed && (
+        {signed && isOffice && (
           <button className="btn" disabled={!!busy} onClick={() => mail(current())}>
             {busy === 'mail' ? 'Enviando…' : live.mailedAt ? 'Reenviar por correo' : '✉ Enviar por correo'}
           </button>
@@ -380,20 +430,20 @@ export function OrderForm({ id }: { id: string }) {
             </button>
           )
         ))}
-        {signed && isOffice && (
-          <button className="btn" disabled={!!busy} onClick={saveDraft}>
-            Guardar cambios
+        {isOffice && (
+          <button className="btn" disabled={!!busy} onClick={save}>
+            {busy === 'save' ? 'Guardando…' : 'Guardar cambios'}
           </button>
         )}
-        {!signed && (
-          <>
-            <button className="btn" disabled={!!busy} onClick={saveDraft}>
-              {busy === 'save' ? 'Guardando…' : 'Guardar borrador'}
-            </button>
-            <button className="btn primary" disabled={!!busy} onClick={close}>
-              {busy === 'close' || busy === 'mail' ? 'Cerrando…' : '✓ Cerrar y enviar'}
-            </button>
-          </>
+        {isOffice && !signed && (
+          <button className="btn primary" disabled={!!busy} onClick={close}>
+            {busy === 'close' || busy === 'mail' ? 'Cerrando…' : '✓ Cerrar y enviar'}
+          </button>
+        )}
+        {!isOffice && !signed && (
+          <button className="btn primary" disabled={!!busy} onClick={save}>
+            {busy === 'save' ? 'Guardando…' : '✓ Guardar'}
+          </button>
         )}
       </div>
     </div>

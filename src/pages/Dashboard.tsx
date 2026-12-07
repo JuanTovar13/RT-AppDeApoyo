@@ -9,6 +9,7 @@ import { byUrgency } from '../utils/tickets';
 export function Dashboard() {
   const { quotes, tickets, orders } = useStore();
   const toQuote = orders.filter((o) => o.status === 'firmada' && o.needsQuote && !o.quoteId);
+  const toReview = orders.filter((o) => o.status === 'entregada').sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
   const newTickets = tickets.filter((t) => t.status === 'nuevo').sort(byUrgency);
   const approved = quotes.filter((q) => q.status === 'aprobada');
   const approvedValue = approved.reduce((a, q) => a + computeTotals(q).total, 0);
@@ -58,13 +59,36 @@ export function Dashboard() {
         </div>
       </section>
 
+      {toReview.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Órdenes de servicio por revisar y enviar ({toReview.length})</h2>
+            <Link to="/ordenes">Ver órdenes →</Link>
+          </div>
+          <table className="table">
+            <tbody>
+              {toReview.slice(0, 5).map((o) => (
+                <tr key={o.id}>
+                  <td className="c-title">
+                    <Link to={`/ordenes/${o.id}`}>{o.number || 'Sin número'}</Link>
+                  </td>
+                  <td className="c-end" data-label="Fecha">{fmtDate(o.date)}</td>
+                  <td className="c-full" data-label="Cliente">{o.client}</td>
+                  <td data-label="Técnico(s)">{o.technicians}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       <section className="card">
         <div className="card-head">
           <h2>Órdenes de servicio que piden cotización ({toQuote.length})</h2>
           <Link to="/ordenes">Ver órdenes →</Link>
         </div>
         {toQuote.length === 0 ? (
-          <p className="muted">No hay órdenes pendientes de cotizar. Cuando un técnico cierre una orden que pida cotización aparecerá aquí.</p>
+          <p className="muted">No hay órdenes pendientes de cotizar. Cuando se cierre una orden que pida cotización aparecerá aquí.</p>
         ) : (
           <table className="table">
             <tbody>

@@ -385,3 +385,14 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .signature canvas { width: 100%; max-width: 700px; aspect-ratio: 700 / 240; border: 2px dashed #bbb; border-radius: 8px; background: #fff; touch-action: none; display: block; }
 .signature canvas.disabled { border-style: solid; border-color: #e3e3e3; }
 .signature-foot { display: flex; justify-content: space-between; align-items: center; max-width: 700px; margin: 4px 0 12px; }
+
+/* Encuesta de satisfacción */
+.survey-card { max-width: 460px; text-align: center; }
+.survey-form { display: flex; flex-direction: column; gap: 12px; }
+.survey-rating { justify-content: center; margin: 4px 0 0; }
+.survey-rating .star { font-size: 2.8rem; }
+.survey-label { margin: 0; font-weight: 600; color: var(--gray-dark); min-height: 1.4em; }
+.survey-card label { text-align: left; }
+.survey-stars { font-size: 1.6rem; color: #f5b400; margin: 0 0 8px; }
+.survey-stars span { color: #d5d5d5; }
+.survey-mini { color: #f5b400; letter-spacing: 1px; white-space: nowrap; }

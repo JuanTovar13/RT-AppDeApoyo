@@ -10,6 +10,7 @@ import { Catalog } from './pages/Catalog';
 import { SettingsPage } from './pages/SettingsPage';
 import { Login, PendingApproval } from './pages/Login';
 import { PublicRequest } from './pages/PublicRequest';
+import { SurveyPage } from './pages/SurveyPage';
 import { Tickets } from './pages/Tickets';
 import { TicketEditor } from './pages/TicketEditor';
 import { Agenda } from './pages/Agenda';
@@ -84,17 +85,19 @@ function Gate() {
   );
 }
 
-/** El formulario de solicitudes es público: no pasa por el inicio de sesión. */
-const isPublic = () => location.hash.startsWith('#/solicitud');
+/** El formulario de solicitudes y la encuesta de satisfacción son públicos: no pasan por el inicio de sesión. */
+const publicPage = () => (location.hash.startsWith('#/solicitud') ? 'solicitud' : location.hash.startsWith('#/encuesta/') ? 'encuesta' : null);
 
 export function App() {
-  const [pub, setPub] = useState(isPublic);
+  const [hash, setHash] = useState(location.hash);
   useEffect(() => {
-    const h = () => setPub(isPublic());
+    const h = () => setHash(location.hash);
     window.addEventListener('hashchange', h);
     return () => window.removeEventListener('hashchange', h);
   }, []);
-  if (pub) return <PublicRequest />;
+  const pub = publicPage();
+  if (pub === 'solicitud') return <PublicRequest />;
+  if (pub === 'encuesta') return <SurveyPage key={hash} />;
   return (
     <AuthProvider>
       <Gate />

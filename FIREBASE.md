@@ -35,7 +35,7 @@ Si no hay datos previos, **Catálogo → Cargar catálogo de ejemplo** crea los 
 
 ## Correos (Vercel)
 
-Los avisos por correo (solicitud nueva → ingeniería; orden de servicio cerrada → soporte) los envían las funciones de
+Los avisos por correo (solicitud nueva → ingeniería; orden de servicio cerrada por la oficina → soporte y cliente) los envían las funciones de
 `api/` en Vercel. Sin esta configuración la app funciona igual, pero no salen correos (al enviar una orden dirá
 «Falta configurar…»). En Vercel → el proyecto → **Settings → Environment Variables** agregue:
 
@@ -47,7 +47,7 @@ Los avisos por correo (solicitud nueva → ingeniería; orden de servicio cerrad
 | `MAIL_TICKETS` / `MAIL_ORDERS` | Opcionales. Por defecto `ingenieria@rtsoldeing.com` y `soporte@rtsoldeing.com`. |
 
 Después de guardarlas, vuelva a desplegar (Deployments → ⋯ → *Redeploy*). Las direcciones de destino solo se cambian
-aquí: la app no puede enviar correos a otras direcciones (salvo la copia al correo del cliente que quedó en la orden).
+aquí: la app no puede enviar correos a otras direcciones (salvo la copia, con la encuesta de satisfacción, al correo del cliente que quedó en la orden).
 
 No hace falta clave de cuenta de servicio de Firebase (la organización no permite crearlas): el servidor lee la orden con
 la sesión de quien la envía, así que las mismas reglas de `firestore.rules` deciden quién puede enviar qué. Para el aviso
@@ -65,7 +65,7 @@ como avisada.
 
 ## Sin señal
 
-La app guarda una copia local. Un técnico puede llenar y cerrar órdenes de servicio sin conexión: se sincronizan
+La app guarda una copia local. Un técnico puede llenar y guardar órdenes de servicio sin conexión: se sincronizan
 solos al volver la señal. El **número** de la orden (OS-AAAA-0001) se asigna cuando hay conexión, para que
 nunca se repita entre dos técnicos. Generar cotizaciones sí necesita conexión.
 
@@ -81,6 +81,7 @@ nunca se repita entre dos técnicos. Generar cotizaciones sí necesita conexión
 | `tickets/{id}` | Solicitudes de servicio (`assignedTo` = uids, `orderId` si se cerró con orden) |
 | `orders/{id}` | Órdenes de servicio (firma en PNG dentro del documento) |
 | `orders/{id}/photos/{id}` | Fotos de la orden, una por documento (JPEG reducido) |
+| `surveys/{id}` | Encuesta de satisfacción de una orden. El id aleatorio va en el enlace del correo: con él se lee y se responde una vez, sin cuenta; listar es solo de la oficina |
 | `public/main` | Teléfono y correo que ve el cliente en el formulario público |
 | `users/{uid}` | Perfil: nombre, correo, `role` (`tecnico`/`oficina`), `active` |
 

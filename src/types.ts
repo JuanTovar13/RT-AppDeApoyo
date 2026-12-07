@@ -234,16 +234,42 @@ export interface ServiceOrder {
   /** firma del cliente como imagen PNG (data URL) */
   signature: string;
   signerName: string;
-  /** borrador = aún se edita; firmada = cerrada por el técnico */
-  status: 'borrador' | 'firmada';
+  /** borrador = el técnico aún la llena; entregada = completa y firmada, la oficina la revisa;
+   *  firmada = la oficina la cerró y la envió (ya no la cambia el técnico) */
+  status: 'borrador' | 'entregada' | 'firmada';
   /** cantidad de fotos guardadas en orders/{id}/photos */
   photoCount: number;
   /** cuándo se envió el PDF por correo (lo escribe el servidor) */
   mailedAt?: string;
   quoteId?: string;
+  /** encuesta de satisfacción que se le envía al cliente por correo (surveys/{id}) */
+  surveyId?: string;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * Encuesta de satisfacción del cliente (surveys/{id}). El id es aleatorio y es la "llave" del enlace que va en el
+ * correo: quien lo tiene puede responder una sola vez, sin cuenta. Es más fiable que las estrellas en el sitio,
+ * que muchas veces pone el técnico para poder cerrar.
+ */
+export interface Survey {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  client: string;
+  /** fecha de la visita (yyyy-mm-dd) */
+  date: string;
+  serviceType: string;
+  technicians: string;
+  createdBy: string;
+  createdAt: string;
+  /** 0 = sin responder; 1 a 5 estrellas */
+  rating: number;
+  comment: string;
+  /** vacío hasta que el cliente responde */
+  answeredAt: string;
 }
 
 export interface OrderPhoto {
