@@ -132,8 +132,21 @@ export const appUrl = (req) => process.env.APP_URL || `https://${req.headers['x-
 
 export const isEmail = (v) => typeof v === 'string' && /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(v.trim());
 
+// Errores de nodemailer que conviene explicar en pantalla (no contienen la contraseña).
+const SMTP_ERRORS = {
+  EAUTH: 'El servidor de correo rechazó el usuario o la contraseña (SMTP_USER / SMTP_PASS en Vercel).',
+  EDNS: 'No se encontró el servidor de correo (revise SMTP_HOST en Vercel).',
+  ECONNECTION: 'No se pudo conectar con el servidor de correo (revise SMTP_HOST y SMTP_PORT en Vercel).',
+  ETIMEDOUT: 'El servidor de correo no respondió a tiempo (revise SMTP_HOST y SMTP_PORT en Vercel).',
+  ESOCKET: 'Falló la conexión segura con el servidor de correo (revise SMTP_PORT: 465 con SSL).',
+  EENVELOPE: 'El servidor de correo rechazó el remitente o el destinatario (revise MAIL_FROM).',
+  EMESSAGE: 'El servidor de correo rechazó el mensaje.',
+};
+
 export function fail(res, e) {
   if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });
   console.error(e);
-  return res.status(500).json({ error: 'No se pudo enviar el correo.' });
+  const smtp = SMTP_ERRORS[e?.code];
+  const detail = smtp ? `${smtp} Detalle: ${String(e.response || e.message).slice(0, 200)}` : 'No se pudo enviar el correo.';
+  return res.status(500).json({ error: detail, code: e?.code });
 }
