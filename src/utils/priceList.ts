@@ -156,7 +156,7 @@ const key = (code: string, brand?: string) => `${norm(brand ?? '')}|${norm(code)
 
 /**
  * Convierte las filas en ítems del catálogo. Si la referencia ya existe (misma marca y tipo), se actualiza
- * conservando su id, para que informes y cotizaciones sigan apuntando al mismo ítem.
+ * conservando su id, para que las cotizaciones sigan apuntando al mismo ítem.
  */
 export function planImport(table: PriceTable, opt: ImportOptions, catalog: CatalogItem[]): ImportPlan {
   const at = (r: string[], f: Field) => (opt.cols[f] >= 0 ? (r[opt.cols[f]] ?? '').trim() : '');

@@ -41,12 +41,12 @@ export function SettingsPage() {
   };
 
   const importBackup = async (file: File) => {
-    if (!confirm('Se agregarán a la nube el catálogo, los informes y las cotizaciones del respaldo. Los que tengan el mismo identificador se reemplazarán. ¿Continuar?')) return;
+    if (!confirm('Se agregarán a la nube el catálogo, las cotizaciones, los tickets y las órdenes del respaldo. Los que tengan el mismo identificador se reemplazarán. ¿Continuar?')) return;
     if (await runImport(await file.text())) alert('Respaldo importado. La configuración de la empresa también se actualizó; revísela.');
   };
 
   const uploadLegacy = async () => {
-    if (!legacy || !confirm('Se subirán a la nube el catálogo, los informes y las cotizaciones guardados en este navegador. ¿Continuar?')) return;
+    if (!legacy || !confirm('Se subirán a la nube el catálogo y las cotizaciones guardados en este navegador. ¿Continuar?')) return;
     if (await runImport(legacy)) {
       store.markLegacyImported();
       alert('Datos subidos. Ya están disponibles para todos los usuarios.');
@@ -194,30 +194,6 @@ export function SettingsPage() {
       </section>
 
       <section className="card">
-        <h2>Asistente de IA (n8n)</h2>
-        <p className="muted">
-          Permite que el técnico describa el trabajo en un solo texto y la IA llene las listas del informe. Requiere el flujo de n8n
-          incluido en la carpeta <code>n8n/</code> del proyecto. Deje la URL vacía para ocultar la función.
-        </p>
-        <div className="grid">
-          <label className="span4">
-            URL del webhook
-            <input
-              type="url"
-              placeholder="https://su-n8n.example.com/webhook/rt-interpretar"
-              value={s.aiWebhookUrl}
-              onChange={(e) => set('aiWebhookUrl', e.target.value.trim())}
-            />
-          </label>
-          <label className="span2">
-            Token de acceso
-            <input type="password" autoComplete="off" value={s.aiWebhookToken} onChange={(e) => set('aiWebhookToken', e.target.value.trim())} />
-          </label>
-        </div>
-        {saveButton}
-      </section>
-
-      <section className="card">
         <h2>Respaldo de datos</h2>
         <p className="muted">
           Los datos están en la nube (Firebase). Descargue un respaldo de vez en cuando como copia de seguridad.
@@ -244,7 +220,7 @@ function UsersSection() {
       <h2>Usuarios {pending > 0 && <span className="badge badge-enviado">{pending} por activar</span>}</h2>
       <p className="muted">
         Cada persona crea su cuenta desde la pantalla de inicio de sesión y aquí se activa. Los <strong>técnicos</strong> ven su agenda de
-        visitas y llenan informes; la <strong>oficina</strong> ve todo: cotizaciones, catálogo y configuración.
+        visitas y llenan las órdenes de servicio; la <strong>oficina</strong> ve todo: cotizaciones, catálogo y configuración.
       </p>
       <table className="table">
         <thead>

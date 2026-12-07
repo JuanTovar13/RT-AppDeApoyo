@@ -8,7 +8,6 @@ const officeLinks = [
   { to: '/tickets', label: 'Tickets de servicio', short: 'Tickets', icon: '🎫' },
   { to: '/agenda', label: 'Mi agenda', short: 'Agenda', icon: '🗓' },
   { to: '/ordenes', label: 'Órdenes de servicio', short: 'Órdenes', icon: '🧾' },
-  { to: '/informes', label: 'Informes de campo', short: 'Informes', icon: '📋' },
   { to: '/cotizaciones', label: 'Cotizaciones', short: 'Cotizar', icon: '💲' },
   { to: '/catalogo', label: 'Catálogo de precios', short: 'Catálogo', icon: '📦' },
   { to: '/configuracion', label: 'Configuración', short: 'Ajustes', icon: '⚙' },
@@ -17,7 +16,6 @@ const officeLinks = [
 const techLinks = [
   { to: '/', label: 'Mi agenda', short: 'Agenda', icon: '🗓', end: true },
   { to: '/ordenes', label: 'Órdenes de servicio', short: 'Órdenes', icon: '🧾' },
-  { to: '/informes', label: 'Informes de campo', short: 'Informes', icon: '📋' },
 ];
 
 export function Layout() {

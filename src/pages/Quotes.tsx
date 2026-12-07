@@ -29,7 +29,7 @@ export function Quotes() {
       <header className="page-head">
         <div>
           <h1>Cotizaciones</h1>
-          <p className="muted">Generadas automáticamente desde los informes de campo, o creadas manualmente.</p>
+          <p className="muted">Creadas desde las órdenes de servicio que piden cotización, o manualmente.</p>
         </div>
         <button className="btn" disabled={creating} onClick={newManual}>
           + Cotización manual
@@ -37,13 +37,13 @@ export function Quotes() {
       </header>
 
       <div className="toolbar">
-        <input placeholder="Buscar por cliente, número o informe…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input placeholder="Buscar por cliente, número u orden…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       <div className="card">
         {list.length === 0 ? (
           <p className="muted">
-            No hay cotizaciones. Vaya a <Link to="/informes">Informes de campo</Link> y pulse «Cotizar».
+            No hay cotizaciones. Abra una <Link to="/ordenes">orden de servicio</Link> que pida cotización y pulse «Crear cotización».
           </p>
         ) : (
           <table className="table">
@@ -53,7 +53,7 @@ export function Quotes() {
                 <th>Fecha</th>
                 <th>Cliente</th>
                 <th>Asunto</th>
-                <th>Informe</th>
+                <th>Orden</th>
                 <th>Estado</th>
                 <th className="right">Total</th>
                 <th />
@@ -68,7 +68,7 @@ export function Quotes() {
                   <td className="c-end" data-label="Fecha">{fmtDate(x.date)}</td>
                   <td className="c-full" data-label="Cliente">{x.client}</td>
                   <td className="c-full" data-label="Asunto">{x.subject}</td>
-                  <td data-label="Informe">{x.reportNumber ?? '—'}</td>
+                  <td data-label="Orden">{x.reportNumber ?? '—'}</td>
                   <td className="c-end">
                     <StatusBadge status={x.status} />
                   </td>

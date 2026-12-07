@@ -18,17 +18,17 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { useAuth } from './auth';
-import type { CatalogItem, OrderPhoto, PublicInfo, Quote, ServiceOrder, Settings, Ticket, TicketStatus, UserProfile, WorkReport } from './types';
+import type { CatalogItem, OrderPhoto, PublicInfo, Quote, ServiceOrder, Settings, Ticket, TicketStatus, UserProfile } from './types';
 import { DEFAULT_SETTINGS, SEED_CATALOG } from './data/seed';
 import { padNumber, quoteNumber, today, uid } from './utils/format';
-import { quoteFromReport } from './utils/calc';
 import { normalizeTicket, notifyTickets } from './utils/tickets';
 import { normalizeOrder } from './utils/orders';
 
 /**
  * Datos compartidos en Firestore. Todas las pantallas pasan por aquí.
  *
- * Colecciones: settings/main, public/main, meta/counters, catalog, reports, quotes, tickets, orders (+ photos), users.
+ * Colecciones: settings/main, public/main, meta/counters, catalog, quotes, tickets, orders (+ photos), users.
+ * (La colección reports de los antiguos informes de campo quedó en la nube, pero la app ya no la usa.)
  * Las escrituras se aplican al instante en pantalla (caché local) y se sincronizan en segundo plano,
  * así que funcionan también sin señal. Los consecutivos usan transacciones y se asignan cuando hay conexión.
  */
@@ -42,6 +42,7 @@ const publicRef = doc(db, 'public', 'main');
 const ref = (col: string, id: string) => doc(db, col, id);
 
 interface Counters {
+  /** de los antiguos informes de campo; se conserva para no repetir números en las cotizaciones viejas */
   report?: number;
   quote?: number;
   ticket?: number;
@@ -51,7 +52,6 @@ interface Counters {
 interface Data {
   settings: Settings;
   catalog: CatalogItem[];
-  reports: WorkReport[];
   quotes: Quote[];
   /** oficina: todos los tickets; técnico: solo los asignados a él */
   tickets: Ticket[];
@@ -72,11 +72,6 @@ interface Store extends Data {
   seedCatalog: (brand?: string) => Promise<void>;
   /** guarda varios ítems de una vez (importar lista de precios) */
   importCatalog: (items: CatalogItem[]) => Promise<void>;
-  /** Guarda el informe. Devuelve false si falló. El número se asigna cuando hay conexión. */
-  upsertReport: (r: WorkReport) => Promise<boolean>;
-  deleteReport: (id: string) => void;
-  /** Crea (o reutiliza) la cotización del informe y devuelve su id */
-  createQuoteFromReport: (reportId: string) => Promise<string>;
   createManualQuote: () => Promise<string>;
   upsertQuote: (q: Quote) => void;
   deleteQuote: (id: string) => void;
@@ -147,7 +142,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settingsDoc, setSettingsDoc] = useState<Partial<Settings>>({});
   const [counters, setCounters] = useState<Counters>({});
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
-  const [reports, setReports] = useState<WorkReport[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -167,11 +161,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         collection(db, 'catalog'),
         (s) => (setCatalog(s.docs.map((d) => ({ ...(d.data() as CatalogItem), id: d.id }))), done('catalog')),
         onErr('catalog'),
-      ),
-      onSnapshot(
-        collection(db, 'reports'),
-        (s) => (setReports(sortByCreated(s.docs.map((d) => ({ ...(d.data() as WorkReport), id: d.id })))), done('reports')),
-        onErr('reports'),
       ),
       onSnapshot(
         // la regla solo deja leer al técnico los tickets donde está asignado: la consulta debe pedir solo esos
@@ -204,46 +193,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => subs.forEach((u) => u());
   }, [isOffice, profile.uid]);
 
-  const needed = ['settings', 'counters', 'catalog', 'reports', 'tickets', 'orders', ...(isOffice ? ['quotes', 'users'] : [])];
+  const needed = ['settings', 'counters', 'catalog', 'tickets', 'orders', ...(isOffice ? ['quotes', 'users'] : [])];
   const ready = needed.every((k) => loaded.has(k));
 
   const settings: Settings = {
     ...DEFAULT_SETTINGS,
     ...settingsDoc,
-    nextReportNumber: (counters.report ?? 0) + 1,
     nextQuoteNumber: (counters.quote ?? 0) + 1,
   };
-
-  /** Asigna el siguiente consecutivo a un informe que aún no lo tiene. */
-  const assignReportNumber = (id: string) =>
-    runTransaction(db, async (tx) => {
-      const c = await tx.get(countersRef);
-      const r = await tx.get(ref('reports', id));
-      if (!r.exists() || r.data().number) return;
-      const next = ((c.data() as Counters | undefined)?.report ?? 0) + 1;
-      tx.set(countersRef, { report: next }, { merge: true });
-      tx.update(r.ref, { number: padNumber('INF', next) });
-    });
-
-  // Los informes creados sin conexión se numeran en cuanto vuelve la señal.
-  const numbering = useRef(new Set<string>());
-  useEffect(() => {
-    const run = () => {
-      if (!navigator.onLine) return;
-      reports
-        .filter((r) => !r.number && (isOffice || r.createdBy === profile.uid) && !numbering.current.has(r.id))
-        .forEach((r) => {
-          numbering.current.add(r.id);
-          assignReportNumber(r.id)
-            .catch((e) => console.warn('Numeración pendiente', e))
-            .finally(() => numbering.current.delete(r.id));
-        });
-    };
-    run();
-    window.addEventListener('online', run);
-    return () => window.removeEventListener('online', run);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reports, isOffice, profile.uid]);
 
   /** Toma el siguiente consecutivo para la orden (si aún no tiene) y lo devuelve. */
   const assignOrderNumber = (id: string) =>
@@ -328,7 +285,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const store: Store = {
     settings,
     catalog,
-    reports,
     quotes,
     tickets,
     orders,
@@ -338,42 +294,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     profile,
 
     saveSettings: (s) => {
-      const { nextReportNumber, nextQuoteNumber, ...rest } = s;
+      const { nextQuoteNumber, ...rest } = s;
       bg(setDoc(settingsRef, rest));
       const pub: PublicInfo = { companyName: s.companyName, phone: s.phone, email: s.email, city: s.city };
       bg(setDoc(publicRef, pub));
-      if (nextReportNumber !== settings.nextReportNumber || nextQuoteNumber !== settings.nextQuoteNumber)
-        bg(setDoc(countersRef, { report: nextReportNumber - 1, quote: nextQuoteNumber - 1 }, { merge: true }));
+      if (nextQuoteNumber !== settings.nextQuoteNumber) bg(setDoc(countersRef, { quote: nextQuoteNumber - 1 }, { merge: true }));
     },
 
     upsertCatalogItem: (c) => bg(setDoc(ref('catalog', c.id), c)),
     deleteCatalogItem: (id) => bg(deleteDoc(ref('catalog', id))),
     seedCatalog: (brand) => writeMany(SEED_CATALOG.filter((c) => !brand || c.brand === brand).map((c) => [ref('catalog', c.id), c])),
     importCatalog: (items) => writeMany(items.map((c) => [ref('catalog', c.id), c])),
-
-    upsertReport: (r) => {
-      // el formulario pudo abrirse antes de que llegara el consecutivo: no se debe borrar
-      const current = reports.find((x) => x.id === r.id);
-      return settle(setDoc(ref('reports', r.id), { ...r, number: r.number || current?.number || '', createdBy: r.createdBy ?? profile.uid }));
-    },
-    deleteReport: (id) => bg(deleteDoc(ref('reports', id))),
-
-    createQuoteFromReport: (reportId) =>
-      runTransaction(db, async (tx) => {
-        const c = ((await tx.get(countersRef)).data() as Counters | undefined) ?? {};
-        const rs = await tx.get(ref('reports', reportId));
-        if (!rs.exists()) throw new Error('El informe aún no se ha sincronizado con la nube. Intente de nuevo en unos segundos.');
-        const report = { ...(rs.data() as WorkReport), id: rs.id };
-        if (report.quoteId) return report.quoteId;
-        let reportNo = c.report ?? 0;
-        const number = report.number || padNumber('INF', ++reportNo);
-        const quoteNo = (c.quote ?? 0) + 1;
-        const q = quoteFromReport({ ...report, number }, catalog, settings, quoteNumber(quoteNo));
-        tx.set(ref('quotes', q.id), q);
-        tx.update(rs.ref, { status: 'cotizado', quoteId: q.id, number });
-        tx.set(countersRef, { report: reportNo, quote: quoteNo }, { merge: true });
-        return q.id;
-      }),
 
     createManualQuote: () =>
       runTransaction(db, async (tx) => {
@@ -417,10 +348,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     deleteQuote: (id) => {
       const q = quotes.find((x) => x.id === id);
       bg(deleteDoc(ref('quotes', id)));
-      // el informe vuelve a quedar disponible para cotizar
+      // la orden vuelve a quedar disponible para cotizar
       if (q?.orderId && orders.some((o) => o.id === q.orderId && o.quoteId === id)) bg(updateDoc(ref('orders', q.orderId), { quoteId: deleteField() }));
-      if (q?.reportId && reports.some((r) => r.id === q.reportId && r.quoteId === id))
-        bg(updateDoc(ref('reports', q.reportId), { quoteId: deleteField(), status: 'enviado' }));
     },
 
     upsertTicket: (t) => {
@@ -535,18 +464,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     updateUser: (userId, patch) => bg(updateDoc(ref('users', userId), patch)),
 
-    exportData: () => JSON.stringify({ settings, catalog, reports, quotes, tickets, orders }, null, 2),
+    exportData: () => JSON.stringify({ settings, catalog, quotes, tickets, orders }, null, 2),
 
     importData: async (json) => {
       const d = JSON.parse(json) as Partial<Data>;
       if (!d.settings || !Array.isArray(d.catalog)) throw new Error('Archivo inválido');
-      const { nextReportNumber = 1, nextQuoteNumber = 1, ...rest } = { ...DEFAULT_SETTINGS, ...d.settings };
+      // nextReportNumber: respaldos de cuando existían los informes de campo; ya no se usa
+      const { nextQuoteNumber = 1, ...rest } = { ...DEFAULT_SETTINGS, ...d.settings } as Settings & { nextReportNumber?: number };
+      delete rest.nextReportNumber;
       await writeMany([
         [settingsRef, rest],
         // nunca se retrocede un consecutivo: se toma el mayor entre la nube y el respaldo
-        [countersRef, { report: Math.max(counters.report ?? 0, nextReportNumber - 1), quote: Math.max(counters.quote ?? 0, nextQuoteNumber - 1), ticket: counters.ticket ?? 0, order: counters.order ?? 0 }],
+        [countersRef, { report: counters.report ?? 0, quote: Math.max(counters.quote ?? 0, nextQuoteNumber - 1), ticket: counters.ticket ?? 0, order: counters.order ?? 0 }],
         ...d.catalog.map((c): [DocumentReference, DocumentData] => [ref('catalog', c.id), c]),
-        ...(d.reports ?? []).map((r): [DocumentReference, DocumentData] => [ref('reports', r.id), { ...r, createdBy: r.createdBy ?? profile.uid }]),
         ...(d.quotes ?? []).map((q): [DocumentReference, DocumentData] => [ref('quotes', q.id), q]),
         ...(d.tickets ?? []).map((t): [DocumentReference, DocumentData] => [ref('tickets', t.id), t]),
         ...(d.orders ?? []).map((o): [DocumentReference, DocumentData] => [ref('orders', o.id), o]),
@@ -558,7 +488,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!raw) return null;
       try {
         const d = JSON.parse(raw) as Partial<Data>;
-        return d.catalog?.length || d.reports?.length || d.quotes?.length ? raw : null;
+        return d.catalog?.length || d.quotes?.length ? raw : null;
       } catch {
         return null;
       }

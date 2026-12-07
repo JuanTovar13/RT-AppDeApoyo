@@ -1,7 +1,5 @@
 const labels: Record<string, string> = {
   borrador: 'Borrador',
-  enviado: 'Enviado a oficina',
-  cotizado: 'Cotizado',
   enviada: 'Enviada al cliente',
   aprobada: 'Aprobada',
   rechazada: 'Rechazada',

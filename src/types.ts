@@ -20,57 +20,6 @@ export interface CatalogItem {
   price: number;
 }
 
-// ---------- Informe de trabajo en sitio ----------
-export interface ReportLine {
-  id: string;
-  /** Referencia al catálogo si el técnico eligió un ítem existente */
-  catalogId?: string;
-  description: string;
-  unit: string;
-  quantity: number;
-}
-
-export interface LaborLine {
-  id: string;
-  catalogId?: string;
-  role: string;
-  /** Unidad de cobro: hora o día */
-  unit: string;
-  /** Número de personas con ese cargo */
-  workers: number;
-  /** Duración en la unidad indicada (horas o días) por persona */
-  duration: number;
-}
-
-export type ReportStatus = 'borrador' | 'enviado' | 'cotizado';
-
-export interface WorkReport {
-  id: string;
-  number: string;
-  date: string; // ISO yyyy-mm-dd
-  client: string;
-  clientNit: string;
-  contact: string;
-  phone: string;
-  address: string;
-  city: string;
-  technician: string;
-  serviceType: string;
-  /** Marca de equipos del proyecto (Dahua, Hikvision); vacío = todas */
-  brand?: string;
-  description: string;
-  observations: string;
-  materials: ReportLine[];
-  equipment: ReportLine[];
-  labor: LaborLine[];
-  status: ReportStatus;
-  createdAt: string;
-  /** uid del usuario que creó el informe */
-  createdBy?: string;
-  /** cotización generada desde este informe */
-  quoteId?: string;
-}
-
 // ---------- Cotización ----------
 export interface QuoteLine {
   id: string;
@@ -107,6 +56,7 @@ export type QuoteStatus = 'borrador' | 'enviada' | 'aprobada' | 'rechazada';
 export interface Quote {
   id: string;
   number: string;
+  /** informe de campo de donde salió (solo cotizaciones antiguas) */
   reportId?: string;
   /** número del informe o de la orden de servicio de donde salió */
   reportNumber?: string;
@@ -165,12 +115,7 @@ export interface Settings {
   validityDays: number;
   /** Personal mínimo que va a cada instalación (trabajo en alturas / eléctrico: nunca uno solo). */
   minCrew: number;
-  /** Webhook de n8n que interpreta el texto libre del técnico (vacío = función desactivada). */
-  aiWebhookUrl: string;
-  /** Token compartido con n8n; viaja en la cabecera X-RT-Token. */
-  aiWebhookToken: string;
   defaultConditions: string;
-  nextReportNumber: number;
   nextQuoteNumber: number;
 }
 

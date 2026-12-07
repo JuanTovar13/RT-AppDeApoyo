@@ -20,7 +20,7 @@ const app = initializeApp({
 
 export const auth = getAuth(app);
 
-// Caché local persistente: el técnico puede llenar informes sin señal y se sincronizan al volver la conexión.
+// Caché local persistente: el técnico puede llenar órdenes de servicio sin señal y se sincronizan al volver la conexión.
 export const db = initializeFirestore(app, {
   ignoreUndefinedProperties: true,
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),

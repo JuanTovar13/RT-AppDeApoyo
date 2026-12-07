@@ -38,7 +38,7 @@ export function QuoteEditor() {
     setDirty(true);
   };
   const t = computeTotals(q);
-  const report = q.reportId ? store.reports.find((r) => r.id === q.reportId) : undefined;
+  const order = q.orderId ? store.orders.find((o) => o.id === q.orderId) : undefined;
   const lines = (key: Section) => q[key] ?? [];
   const missingPrices = SECTIONS.flatMap(({ key }) => lines(key)).filter((l) => !l.unitPrice).length;
   const margin = q.marginPct ?? store.settings.marginPct ?? 40;
@@ -96,14 +96,16 @@ export function QuoteEditor() {
         <div>
           <h1>Cotización {q.number}</h1>
           <p className="muted">
-            {report ? (
+            {order ? (
               <>
-                Generada desde el informe <Link to={`/informes/${report.id}`}>{report.number}</Link> ({report.technician || 'sin técnico'}).
+                Generada desde la orden de servicio <Link to={`/ordenes/${order.id}`}>{order.number || 'sin número'}</Link> ({order.technicians || 'sin técnico'}).
               </>
+            ) : q.reportNumber ? (
+              `Generada desde el informe ${q.reportNumber}.`
             ) : (
               'Cotización manual.'
             )}{' '}
-            Los precios se tomaron del catálogo; revíselos antes de enviar.
+            Revise los precios antes de enviar.
           </p>
         </div>
         <div className="row">
@@ -123,9 +125,9 @@ export function QuoteEditor() {
         </div>
       )}
 
-      {report?.observations && (
+      {order?.diagnosis && (
         <div className="note">
-          <strong>Observaciones del técnico:</strong> {report.observations}
+          <strong>Diagnóstico del técnico:</strong> {order.diagnosis}
         </div>
       )}
 

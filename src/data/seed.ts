@@ -28,8 +28,6 @@ export const DEFAULT_SETTINGS: Settings = {
   marginPct: 40,
   validityDays: 30,
   minCrew: 2,
-  aiWebhookUrl: '',
-  aiWebhookToken: '',
   // notas que RT pone en sus cotizaciones
   defaultConditions: [
     'Vigencia de cotización 30 días.',
@@ -38,7 +36,6 @@ export const DEFAULT_SETTINGS: Settings = {
     'Tiempo de instalación: 2 días hábiles después de recibido el anticipo.',
     'Garantía de un (1) año por defectos de fabricación.',
   ].join('\n'),
-  nextReportNumber: 1,
   nextQuoteNumber: 1,
 };
 

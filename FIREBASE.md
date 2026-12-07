@@ -1,6 +1,6 @@
 # Firebase en RT Link
 
-Los datos (catálogo, informes, cotizaciones, configuración y usuarios) viven en **Cloud Firestore**, y el acceso
+Los datos (catálogo, tickets, órdenes de servicio, cotizaciones, configuración y usuarios) viven en **Cloud Firestore**, y el acceso
 se controla con **Firebase Authentication** (correo y contraseña). La configuración web del proyecto está en
 `src/firebase.ts`; esos valores son públicos por diseño: lo que protege los datos son las reglas de
 `firestore.rules` y el inicio de sesión.
@@ -58,14 +58,15 @@ como avisada.
 
 | | Técnico | Oficina |
 | --- | --- | --- |
-| Informes | Crea y edita los suyos mientras no estén cotizados | Todos |
+| Tickets | Ve los que tiene asignados y avanza su estado | Todos |
+| Órdenes de servicio | Crea y edita las suyas hasta que el cliente firma | Todas |
 | Cotizaciones, catálogo, configuración | — | Sí |
 | Usuarios | — | Activa, desactiva y cambia roles |
 
 ## Sin señal
 
-La app guarda una copia local. Un técnico puede llenar y enviar informes sin conexión: se sincronizan
-solos al volver la señal. El **número** del informe (INF-AAAA-0001) se asigna cuando hay conexión, para que
+La app guarda una copia local. Un técnico puede llenar y cerrar órdenes de servicio sin conexión: se sincronizan
+solos al volver la señal. El **número** de la orden (OS-AAAA-0001) se asigna cuando hay conexión, para que
 nunca se repita entre dos técnicos. Generar cotizaciones sí necesita conexión.
 
 ## Colecciones
@@ -73,9 +74,9 @@ nunca se repita entre dos técnicos. Generar cotizaciones sí necesita conexión
 | Ruta | Contenido |
 | --- | --- |
 | `settings/main` | Datos de la empresa y valores por defecto |
-| `meta/counters` | Últimos consecutivos usados (`report`, `quote`, `ticket`, `order`) |
+| `meta/counters` | Últimos consecutivos usados (`quote`, `ticket`, `order`; `report` es de los antiguos informes) |
 | `catalog/{id}` | Ítems del catálogo con precio |
-| `reports/{id}` | Informes de campo (`createdBy` = uid del técnico, `quoteId` si ya se cotizó) |
+| `reports/{id}` | Antiguos informes de campo: la app ya no los usa; la oficina solo puede leerlos o borrarlos |
 | `quotes/{id}` | Cotizaciones |
 | `tickets/{id}` | Solicitudes de servicio (`assignedTo` = uids, `orderId` si se cerró con orden) |
 | `orders/{id}` | Órdenes de servicio (firma en PNG dentro del documento) |
