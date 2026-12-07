@@ -189,6 +189,10 @@ export function OrderForm({ id }: { id: string }) {
               <input value={o.client} onChange={(e) => set('client', e.target.value)} />
             </label>
             <label className="span2">
+              NIT / CC
+              <input value={o.clientNit} onChange={(e) => set('clientNit', e.target.value)} />
+            </label>
+            <label className="span2">
               Dirección *
               <input value={o.address} onChange={(e) => set('address', e.target.value)} />
             </label>

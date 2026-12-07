@@ -504,7 +504,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           date: today(),
           validityDays: settings.validityDays,
           client: o.client,
-          clientNit: '',
+          clientNit: o.clientNit,
           contact: o.attendedBy,
           phone: o.phone,
           address: o.address,

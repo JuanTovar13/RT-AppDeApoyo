@@ -35,6 +35,7 @@ export function normalizeTicket(id: string, d: DocumentData): Ticket {
     number: '',
     source: 'web',
     client: '',
+    clientNit: '',
     contact: '',
     phone: '',
     email: '',

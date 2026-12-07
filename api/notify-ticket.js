@@ -28,6 +28,7 @@ export default async function handler(req, res) {
         table([
           ['Urgencia', URGENCY[t.urgency] || t.urgency],
           ['Cliente', t.client],
+          ['NIT / CC', t.clientNit],
           ['Contacto', t.contact],
           ['Teléfono', t.phone],
           ['Correo', t.email],

@@ -86,7 +86,7 @@ export async function buildOrderPdf(o: ServiceOrder, photos: OrderPhoto[], s: Se
     columnStyles: { 0: { fontStyle: 'bold', cellWidth: 34, fillColor: LIGHT }, 2: { fontStyle: 'bold', cellWidth: 30, fillColor: LIGHT } },
     head: [[{ content: 'DATOS DEL SERVICIO', colSpan: 4 }]],
     body: [
-      ['Cliente', { content: o.client, colSpan: 3 }],
+      o.clientNit ? ['Cliente', o.client, 'NIT / CC', o.clientNit] : ['Cliente', { content: o.client, colSpan: 3 }],
       ['Dirección', o.address, 'Ciudad', o.city],
       ['Persona que atendió', o.attendedBy, 'Teléfono', o.phone],
       ['Tipo de servicio', o.serviceType, 'Sistema', o.system],

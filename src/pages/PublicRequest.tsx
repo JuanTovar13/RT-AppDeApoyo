@@ -15,6 +15,7 @@ const LAST_KEY = 'rt-link:ultima-solicitud';
 
 const blank = {
   client: '',
+  clientNit: '',
   contact: '',
   phone: '',
   email: '',
@@ -58,6 +59,7 @@ export function PublicRequest() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    if (f.clientNit.replace(/\D/g, '').length < 5) return setError('Escriba el NIT o la cédula: lo necesitamos para la cotización.');
     if (f.phone.replace(/\D/g, '').length < 7) return setError('Escriba un teléfono válido para poder contactarlo.');
     if (!consent) return setError('Debe autorizar el tratamiento de sus datos para que podamos atender la solicitud.');
     if (trap) return setSent('ok');
@@ -89,8 +91,8 @@ export function PublicRequest() {
       console.error(result);
       return setError('No se pudo enviar la solicitud. Revise los datos o comuníquese por teléfono.');
     }
-    const { client, contact, phone, email, address, city } = clean;
-    localStorage.setItem(LAST_KEY, JSON.stringify({ client, contact, phone, email, address, city }));
+    const { client, clientNit, contact, phone, email, address, city } = clean;
+    localStorage.setItem(LAST_KEY, JSON.stringify({ client, clientNit, contact, phone, email, address, city }));
     setSent(result);
   };
 
@@ -149,6 +151,17 @@ export function PublicRequest() {
             <input required minLength={2} maxLength={120} value={f.client} onChange={(e) => set('client', e.target.value)} autoComplete="organization" />
           </label>
           <label className="span2">
+            NIT o cédula *
+            <input
+              required
+              maxLength={30}
+              value={f.clientNit}
+              onChange={(e) => set('clientNit', e.target.value)}
+              placeholder="Ej.: 900123456-7"
+              title="NIT de la empresa o conjunto, o cédula si es persona natural. Lo necesitamos para la cotización."
+            />
+          </label>
+          <label className="span2">
             Persona de contacto
             <input maxLength={120} value={f.contact} onChange={(e) => set('contact', e.target.value)} autoComplete="name" />
           </label>
@@ -156,7 +169,7 @@ export function PublicRequest() {
             Teléfono / WhatsApp *
             <input required type="tel" maxLength={30} value={f.phone} onChange={(e) => set('phone', e.target.value)} autoComplete="tel" />
           </label>
-          <label className="span4">
+          <label className="span2">
             Correo
             <input type="email" maxLength={120} value={f.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" />
           </label>

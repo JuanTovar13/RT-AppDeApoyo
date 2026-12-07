@@ -105,6 +105,10 @@ export function TicketEditor({ id }: { id: string }) {
                 <input value={t.client} onChange={(e) => set('client', e.target.value)} />
               </label>
               <label className="span2">
+                NIT / CC
+                <input value={t.clientNit} onChange={(e) => set('clientNit', e.target.value)} />
+              </label>
+              <label className="span2">
                 Contacto
                 <input value={t.contact} onChange={(e) => set('contact', e.target.value)} />
               </label>

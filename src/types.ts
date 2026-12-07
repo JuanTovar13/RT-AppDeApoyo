@@ -207,6 +207,8 @@ export interface Ticket {
   /** web = formulario público; oficina = lo registró la oficina (llamada, WhatsApp…) */
   source: 'web' | 'oficina';
   client: string;
+  /** NIT de la empresa o cédula de la persona (pasa a la orden y a la cotización) */
+  clientNit: string;
   contact: string;
   phone: string;
   email: string;
@@ -259,6 +261,8 @@ export interface ServiceOrder {
   client: string;
   address: string;
   city: string;
+  /** NIT o cédula del cliente (viene del ticket; pasa a la cotización) */
+  clientNit: string;
   /** persona que atendió al técnico en el sitio */
   attendedBy: string;
   phone: string;
