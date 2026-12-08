@@ -3,11 +3,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import type { OrderPhoto, OrderResult, ServiceOrder } from '../types';
 import { SignaturePad } from '../components/SignaturePad';
+import { Section } from '../components/Section';
 import { fmtDate, uid } from '../utils/format';
 import { MAX_PHOTOS, ORDER_TYPES, RESULT, emptyOrder, missingForClose, orderFromTicket, shrinkPhoto } from '../utils/orders';
 import { SERVICE_TYPES, isOpen } from '../utils/tickets';
 import { sendOrderMail } from '../utils/mail';
-import { Camera, Check, Download, Mail, Send, Trash2, X } from 'lucide-react';
+import { Camera, Check, Download, Mail, Send, X } from 'lucide-react';
 
 const isValidEmail = (v: string) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(v.trim());
 
@@ -207,7 +208,7 @@ export function OrderForm({ id }: { id: string }) {
                   : 'Llénela en el sitio, pídale al cliente que firme y guárdela: la oficina la revisa y la envía.'}
           </p>
         </div>
-        <Link className="btn ghost" to="/ordenes">
+        <Link className="btn" to="/ordenes">
           ← Órdenes
         </Link>
       </header>
@@ -222,8 +223,11 @@ export function OrderForm({ id }: { id: string }) {
       )}
 
       <fieldset className="plain" disabled={locked}>
-        <section className="card">
-          <h2>Cliente y lugar</h2>
+        <Section
+          title="Cliente y lugar"
+          peek={[o.client, o.address].filter(Boolean).join(' · ')}
+          defaultOpen={!signed && !(o.client.trim() && o.address.trim())}
+        >
           <div className="grid">
             <label className="span4">
               Cliente *
@@ -254,10 +258,9 @@ export function OrderForm({ id }: { id: string }) {
               <input type="tel" value={o.phone} onChange={(e) => set('phone', e.target.value)} />
             </label>
           </div>
-        </section>
+        </Section>
 
-        <section className="card">
-          <h2>Servicio</h2>
+        <Section title="Servicio" peek={o.serviceType} defaultOpen={!signed}>
           <div className="grid">
             <label className="span2">
               Tipo de servicio
@@ -324,12 +327,16 @@ export function OrderForm({ id }: { id: string }) {
               <input value={o.technicians} onChange={(e) => set('technicians', e.target.value)} />
             </label>
           </div>
-        </section>
+        </Section>
 
-        <section className="card">
-          <h2>
-            Fotos <span className="count">{photos.length}</span>
-          </h2>
+        <Section
+          title={
+            <>
+              Fotos <span className="count">{photos.length}</span>
+            </>
+          }
+          defaultOpen={!signed}
+        >
           <p className="muted">Equipos, evidencia del trabajo, capturas de pantalla. Máximo {MAX_PHOTOS}.</p>
           <div className="photos">
             {photos.map((p) => (
@@ -349,10 +356,13 @@ export function OrderForm({ id }: { id: string }) {
               </label>
             )}
           </div>
-        </section>
+        </Section>
 
-        <section className="card">
-          <h2>Cierre con el cliente</h2>
+        <Section
+          title="Cierre con el cliente"
+          peek={o.signature ? `Firmó ${o.signerName || o.attendedBy || 'el cliente'}` : 'Sin firma'}
+          defaultOpen={!signed}
+        >
           <p className="muted">
             Pásele el celular al cliente para que firme. La calificación del servicio no se pide aquí: le llega al cliente por
             correo en una encuesta, para que la responda con calma.
@@ -374,12 +384,11 @@ export function OrderForm({ id }: { id: string }) {
               <span>Enviarle al cliente la copia del PDF y la encuesta de satisfacción</span>
             </label>
           )}
-        </section>
+        </Section>
       </fieldset>
 
       {isOffice && signed && (
-        <section className="card">
-          <h2>Encuesta de satisfacción</h2>
+        <Section title="Encuesta de satisfacción" peek={survey?.answeredAt ? `${survey.rating}/5` : undefined}>
           {!live.surveyId ? (
             <p className="muted">No se envió encuesta (la orden no tiene correo del cliente o no se le envió copia).</p>
           ) : !survey ? (
@@ -396,25 +405,24 @@ export function OrderForm({ id }: { id: string }) {
           ) : (
             <p className="muted">Enviada al cliente; aún no responde.</p>
           )}
-        </section>
+        </Section>
       )}
 
       <div className="actions sticky">
         {isOffice && !isNew && (
           <button
-            className="btn ghost"
-            title="Eliminar"
+            className="btn ghost del"
             onClick={() => confirm('¿Eliminar esta orden y sus fotos? No se puede deshacer.') && (store.deleteOrder(o.id), navigate('/ordenes'))}
           >
-            <Trash2 aria-label="Eliminar" />
+            Eliminar
           </button>
         )}
+        <span className="spacer" />
         {signed && (
           <button className="btn" disabled={!!busy} onClick={download}>
             {busy === 'pdf' ? 'Generando…' : <><Download aria-hidden /> Descargar PDF</>}
           </button>
         )}
-        <span className="spacer" />
         {signed && isOffice && (
           <button className="btn" disabled={!!busy} onClick={() => mail(current())}>
             {busy === 'mail' ? 'Enviando…' : live.mailedAt ? <><Mail aria-hidden /> Reenviar por correo</> : <><Mail aria-hidden /> Enviar por correo</>}

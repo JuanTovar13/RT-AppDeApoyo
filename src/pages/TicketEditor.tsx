@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import type { Ticket, TicketEvent, TicketUrgency } from '../types';
 import { TicketStatusBadge, UrgencyBadge, when } from '../components/TicketCard';
+import { Section } from '../components/Section';
 import { fmtDate, today } from '../utils/format';
 import { SERVICE_TYPES, STATUS, URGENCY, ago, emptyTicket, isOpen, mapsUrl, telUrl, whatsappUrl } from '../utils/tickets';
-import { ClipboardList, MapPin, MessageCircle, Phone, Trash2 } from 'lucide-react';
+import { ClipboardList, MapPin, MessageCircle, Phone } from 'lucide-react';
 
 export function TicketEditor({ id }: { id: string }) {
   const { tickets, orders, users, settings, profile, upsertTicket, setTicketStatus, deleteTicket } = useStore();
@@ -93,15 +94,14 @@ export function TicketEditor({ id }: { id: string }) {
               : `${t.source === 'web' ? 'Llegó por el formulario web' : 'Registrado por la oficina'} · ${ago(t.createdAt)}`}
           </p>
         </div>
-        <Link className="btn ghost" to="/tickets">
+        <Link className="btn" to="/tickets">
           ← Tickets
         </Link>
       </header>
 
       <div className="two-col">
         <div>
-          <section className="card">
-            <h2>Cliente y lugar</h2>
+          <Section title="Cliente y lugar" peek={[t.client, t.address].filter(Boolean).join(' · ')} defaultOpen={!closed}>
             <div className="grid">
               <label className="span4">
                 Cliente / empresa / conjunto
@@ -151,10 +151,9 @@ export function TicketEditor({ id }: { id: string }) {
                 )}
               </div>
             )}
-          </section>
+          </Section>
 
-          <section className="card">
-            <h2>Qué se necesita</h2>
+          <Section title="Qué se necesita" peek={t.serviceType} defaultOpen={!closed}>
             <div className="grid">
               <label className="span2">
                 Tipo de servicio
@@ -180,12 +179,16 @@ export function TicketEditor({ id }: { id: string }) {
                 <textarea rows={4} value={t.problem} onChange={(e) => set('problem', e.target.value)} />
               </label>
             </div>
-          </section>
+          </Section>
         </div>
 
         <div>
-          <section className="card assign-box">
-            <h2>Asignación</h2>
+          <Section
+            className="assign-box"
+            title="Asignación"
+            peek={t.assignedNames.length ? `${t.assignedNames.join(', ')} · ${when(t)}` : 'Sin asignar'}
+            defaultOpen={!closed}
+          >
             <div className="people">
               {people.map((u) => (
                 <label key={u.uid} className={t.assignedTo.includes(u.uid) ? 'person on' : 'person'}>
@@ -235,11 +238,10 @@ export function TicketEditor({ id }: { id: string }) {
                 </ul>
               </div>
             )}
-          </section>
+          </Section>
 
           {!isNew && (
-            <section className="card">
-              <h2>Historial</h2>
+            <Section title="Historial" peek={`${(live?.history ?? t.history).length} movimientos`} defaultOpen={closed}>
               {t.closingNotes || live?.closingNotes ? (
                 <p className="note">
                   <b>Trabajo realizado:</b> {live?.closingNotes || t.closingNotes}
@@ -275,7 +277,7 @@ export function TicketEditor({ id }: { id: string }) {
                   </li>
                 )}
               </ol>
-            </section>
+            </Section>
           )}
         </div>
       </div>
@@ -283,12 +285,13 @@ export function TicketEditor({ id }: { id: string }) {
       <div className="actions sticky">
         {!isNew && (
           <button
-            className="btn ghost"
+            className="btn ghost del"
             onClick={() => confirm('¿Eliminar este ticket? No se puede deshacer. Si el cliente desistió, mejor use «Cancelar».') && (deleteTicket(t.id), navigate('/tickets'))}
           >
-            <Trash2 aria-label="Eliminar" />
+            Eliminar
           </button>
         )}
+        <span className="spacer" />
         {!isNew && !closed && (
           <button className="btn" onClick={() => changeStatus('cancelado', 'Motivo de la cancelación (opcional):')}>
             Cancelar ticket
@@ -304,7 +307,6 @@ export function TicketEditor({ id }: { id: string }) {
             Marcar terminado
           </button>
         )}
-        <span className="spacer" />
         {!closed && !t.assignedTo.includes(profile.uid) && (
           <button className="btn" onClick={() => toggle(profile.uid)}>
             Asignarme a mí

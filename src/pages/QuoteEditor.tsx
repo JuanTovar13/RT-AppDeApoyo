@@ -7,6 +7,7 @@ import { money, uid } from '../utils/format';
 const downloadQuotePdf = async (q: Quote, s: Settings) => (await import('../utils/pdf')).downloadQuotePdf(q, s);
 import { CatalogInput } from '../components/CatalogInput';
 import { QuoteStatusSelect } from '../components/StatusBadge';
+import { Section } from '../components/Section';
 import { BRANDS } from '../data/seed';
 import { Download, Save, X } from 'lucide-react';
 
@@ -33,7 +34,12 @@ export function QuoteEditor() {
     if (!q && original) setQ(original);
   }, [original, q]);
 
-  if (!q) return <p>Cotización no encontrada.</p>;
+  if (!q)
+    return (
+      <p>
+        Cotización no encontrada. <Link to="/cotizaciones">← Cotizaciones</Link>
+      </p>
+    );
 
   const set = <K extends keyof Quote>(k: K, v: Quote[K]) => {
     setQ((p) => (p ? { ...p, [k]: v } : p));
@@ -118,6 +124,9 @@ export function QuoteEditor() {
             Revise los precios antes de enviar.
           </p>
         </div>
+        <Link className="btn" to="/cotizaciones">
+          ← Cotizaciones
+        </Link>
       </header>
 
       {missingPrices > 0 && (
@@ -133,8 +142,7 @@ export function QuoteEditor() {
         </div>
       )}
 
-      <section className="card">
-        <h2>Cliente y alcance</h2>
+      <Section title="Cliente y alcance" peek={q.client} defaultOpen={!q.client}>
         <div className="grid">
           <label className="span2">
             Cliente
@@ -186,16 +194,20 @@ export function QuoteEditor() {
             <textarea rows={3} value={q.scope} onChange={(e) => set('scope', e.target.value)} />
           </label>
         </div>
-      </section>
+      </Section>
 
       {SECTIONS.map(({ key, kind, title, hint, unit }, i) => (
-        <section className="card" key={key}>
-          <div className="card-head">
-            <h2>
+        <Section
+          key={key}
+          title={
+            <>
               {i + 1}. {title} {hint && <small className="muted">· {hint}</small>}
-            </h2>
-            <span className="subtotal">{money(t[key])}</span>
-          </div>
+            </>
+          }
+          aside={money(t[key])}
+          peek={lines(key).length ? `${lines(key).length} ítem${lines(key).length === 1 ? '' : 's'}` : 'Sin ítems'}
+          defaultOpen={lines(key).length > 0}
+        >
           <table className="table edit">
             <thead>
               <tr>
@@ -273,12 +285,15 @@ export function QuoteEditor() {
               </tr>
             </tfoot>
           </table>
-        </section>
+        </Section>
       ))}
 
       <div className="two-col">
-        <section className="card">
-          <h2>Impuestos y márgenes</h2>
+        <Section
+          title="Impuestos y márgenes"
+          peek={`${q.taxMode === 'aiu' ? 'AIU' : 'IVA'} · margen ${margin} %`}
+          defaultOpen={false}
+        >
           <div className="grid">
             <label className="span2">
               Esquema
@@ -324,7 +339,7 @@ export function QuoteEditor() {
               <textarea rows={6} value={q.conditions} onChange={(e) => set('conditions', e.target.value)} />
             </label>
           </div>
-        </section>
+        </Section>
 
         <section className="card totals">
           <h2>Resumen</h2>
@@ -381,7 +396,7 @@ export function QuoteEditor() {
 
       <div className="actions sticky">
         <button
-          className="btn ghost"
+          className="btn ghost del"
           onClick={() => {
             if (confirm(`¿Eliminar la cotización ${q.number}?`)) {
               store.deleteQuote(q.id);

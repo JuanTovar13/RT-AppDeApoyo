@@ -54,6 +54,17 @@ h2 { font-size: 1.02rem; margin: 0 0 14px; color: var(--gray-dark); letter-spaci
 .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; }
 .card-head .subtotal { font-weight: 700; color: var(--red); }
+
+/* Secciones plegables de los editores */
+details.section > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+details.section > summary::-webkit-details-marker { display: none; }
+details.section > summary h2 { margin: 0; flex: 1; min-width: 0; }
+details.section > summary:hover h2 { color: var(--red); }
+details.section[open] > summary { margin-bottom: 14px; }
+.section-peek { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+.section-aside { font-weight: 700; color: var(--red); white-space: nowrap; }
+.section-chev { color: var(--muted); transition: transform 0.15s; }
+details.section[open] > summary .section-chev { transform: rotate(180deg); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
 .stat { background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--red); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; }
 .stat-value { font-size: 1.6rem; font-weight: 700; }
@@ -106,6 +117,8 @@ textarea { resize: vertical; }
 
 .actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 10px; }
 .actions .spacer { flex: 1; }
+/* «Eliminar»: texto rojo y aparte de las demás acciones, para no tocarlo por accidente */
+.btn.del { color: var(--red); }
 .actions.sticky {
   position: sticky; bottom: 0; background: rgba(245, 245, 246, 0.95); backdrop-filter: blur(4px);
   padding: 14px 0; margin: 0; border-top: 1px solid var(--line); z-index: 5;
@@ -231,6 +244,7 @@ select.status-select option { background: #fff; color: var(--text, #222); font-w
   .actions .btn { flex: 1 1 auto; text-align: center; padding: 11px 12px; }
   .actions .btn.ghost { flex: 0 0 auto; }
   .actions .spacer { display: none; }
+  .actions .btn.del { order: 99; flex: 1 1 100%; padding: 4px; font-size: 0.85rem; }
   .actions > .muted { flex-basis: 100%; text-align: center; font-size: 0.8rem; }
 
   /* Tablas → tarjetas */
