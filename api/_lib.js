@@ -107,8 +107,8 @@ export async function queryIn(collection, field, values, token) {
     .map((r) => ({ id: r.document.name.split('/').pop(), ...decodeFields(r.document.fields) }));
 }
 
-/** Exige que quien llama sea de la oficina (activo). El token ya lo valida Firestore al leer el perfil. */
-export async function requireOffice(token) {
+/** Exige un usuario activo. El token ya lo valida Firestore al leer el perfil. */
+export async function requireUser(token) {
   let uid;
   try {
     uid = JSON.parse(Buffer.from(token.split('.')[1] || '', 'base64url').toString()).user_id;
@@ -116,7 +116,14 @@ export async function requireOffice(token) {
     throw new HttpError(401, 'Sesión inválida. Vuelva a entrar.');
   }
   const me = uid && (await getDoc(`users/${uid}`, token));
-  if (!me || me.role !== 'oficina' || me.active !== true) throw new HttpError(403, 'Solo la oficina puede hacer esto.');
+  if (!me || me.active !== true) throw new HttpError(403, 'Su usuario no está activo.');
+  return { ...me, uid };
+}
+
+/** Exige que quien llama sea de la oficina (activo). */
+export async function requireOffice(token) {
+  const me = await requireUser(token);
+  if (me.role !== 'oficina') throw new HttpError(403, 'Solo la oficina puede hacer esto.');
   return me;
 }
 

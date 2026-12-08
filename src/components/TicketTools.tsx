@@ -1,19 +1,38 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import { publicFormUrl } from '../utils/tickets';
-import { enablePush, needsInstallOnIos, pushSupported } from '../utils/push';
+import { auth } from '../firebase';
+import { enablePush, needsInstallOnIos, pushSupported, testPush } from '../utils/push';
 
 /** Pide permiso para los avisos y registra el celular para los push (solo se muestra mientras no se haya decidido). */
 export function NotifyButton() {
   const { profile } = useStore();
   const supported = pushSupported();
   const [perm, setPerm] = useState(supported ? Notification.permission : 'denied');
+  const [testing, setTesting] = useState(false);
   // en iPhone los avisos solo existen con la app instalada en la pantalla de inicio
   if (!supported && needsInstallOnIos())
     return (
       <span className="muted" title="En Safari: Compartir → Agregar a inicio, y abrir RT Link desde ese ícono">
         🔔 Para recibir avisos, agregue RT Link a la pantalla de inicio
       </span>
+    );
+  if (supported && perm === 'granted')
+    return (
+      <button
+        className="btn"
+        disabled={testing}
+        title="Mandarse un aviso de prueba a este celular para comprobar que los avisos funcionan"
+        onClick={async () => {
+          setTesting(true);
+          const token = await auth.currentUser?.getIdToken();
+          const msg = token ? await testPush(profile.uid, token) : 'La sesión se cerró. Vuelva a entrar.';
+          setTesting(false);
+          alert(msg);
+        }}
+      >
+        {testing ? 'Probando…' : '🔔 Probar aviso'}
+      </button>
     );
   if (!supported || perm !== 'default') return null;
   return (
