@@ -21,6 +21,8 @@ a:hover { text-decoration: underline; }
 h1 { font-size: 1.55rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
 h2 { font-size: 1.02rem; margin: 0 0 14px; color: var(--gray-dark); letter-spacing: 0.02em; }
 .muted { color: var(--muted); margin: 0; }
+/* descripción de una tarjeta: separada de lo que sigue */
+.card > p.muted:not(:last-child), .section-body > p.muted:not(:last-child) { margin-bottom: 14px; }
 .right { text-align: right; }
 .nowrap { white-space: nowrap; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
