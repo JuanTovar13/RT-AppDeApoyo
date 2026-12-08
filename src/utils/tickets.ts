@@ -1,6 +1,7 @@
 import type { DocumentData } from 'firebase/firestore';
 import type { Ticket, TicketStatus, TicketUrgency } from '../types';
 import { addDays, today, uid } from './format';
+import { showLocalNotification } from './push';
 
 export const URGENCY: Record<TicketUrgency, { label: string; hint: string; rank: number }> = {
   urgente: { label: 'Urgente', hint: 'Hoy mismo: algo dejó de funcionar o hay riesgo', rank: 0 },
@@ -119,7 +120,7 @@ export function ago(iso: string) {
 
 export const publicFormUrl = () => `${location.origin}${location.pathname}#/solicitud`;
 
-/** Aviso del navegador (solo si la persona ya dio permiso y la app está abierta). */
+/** Aviso con la app abierta (si la persona ya dio permiso). Con la app cerrada avisa el push del servidor. */
 export function notifyTickets(list: Ticket[], isOffice: boolean) {
   if (!list.length || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   const urgent = list.some((t) => t.urgency === 'urgente');
@@ -129,9 +130,6 @@ export function notifyTickets(list: Ticket[], isOffice: boolean) {
       ? 'Le asignaron una visita'
       : `Le asignaron ${list.length} visitas`;
   const t = list[0];
-  try {
-    new Notification(title, { body: `${t.client} · ${t.address}\n${t.problem.slice(0, 120)}`, tag: `rt-ticket-${t.id}`, icon: `${import.meta.env.BASE_URL}favicon.png` });
-  } catch {
-    // algunos celulares solo permiten avisos desde un service worker
-  }
+  // mismo tag que el aviso push del servidor: si llegan los dos, el celular muestra uno solo
+  void showLocalNotification(title, `${t.client} · ${t.address}\n${t.problem.slice(0, 120)}`, `rt-ticket-${t.id}`);
 }

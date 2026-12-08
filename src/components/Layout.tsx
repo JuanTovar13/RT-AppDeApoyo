@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import { useAuth } from '../auth';
 import { useStore } from '../store';
+import { forgetPushDevice } from '../utils/push';
 
 const officeLinks = [
   { to: '/', label: 'Inicio', short: 'Inicio', icon: '⌂', end: true },
@@ -32,7 +33,8 @@ export function Layout() {
       isOffice ? o.status === 'entregada' || (o.status === 'firmada' && o.needsQuote && !o.quoteId) : o.status === 'borrador',
     ).length,
   };
-  const out = () => confirm('¿Cerrar sesión?') && signOut();
+  // este celular deja de recibir los avisos de quien sale
+  const out = () => confirm('¿Cerrar sesión?') && forgetPushDevice().then(signOut);
 
   return (
     <div className="app">

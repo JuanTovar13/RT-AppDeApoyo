@@ -9,6 +9,7 @@ process.env.MAIL_TRANSPORT ??= 'json';
 const routes = {
   '/api/notify-ticket': (await import('../api/notify-ticket.js')).default,
   '/api/send-order': (await import('../api/send-order.js')).default,
+  '/api/notify-assign': (await import('../api/notify-assign.js')).default,
 };
 
 http

@@ -1,16 +1,26 @@
 import { useState } from 'react';
+import { useStore } from '../store';
 import { publicFormUrl } from '../utils/tickets';
+import { enablePush, needsInstallOnIos, pushSupported } from '../utils/push';
 
-/** Pide permiso para los avisos del navegador (solo se muestra mientras no se haya decidido). */
+/** Pide permiso para los avisos y registra el celular para los push (solo se muestra mientras no se haya decidido). */
 export function NotifyButton() {
-  const supported = typeof Notification !== 'undefined';
+  const { profile } = useStore();
+  const supported = pushSupported();
   const [perm, setPerm] = useState(supported ? Notification.permission : 'denied');
+  // en iPhone los avisos solo existen con la app instalada en la pantalla de inicio
+  if (!supported && needsInstallOnIos())
+    return (
+      <span className="muted" title="En Safari: Compartir → Agregar a inicio, y abrir RT Link desde ese ícono">
+        🔔 Para recibir avisos, agregue RT Link a la pantalla de inicio
+      </span>
+    );
   if (!supported || perm !== 'default') return null;
   return (
     <button
       className="btn"
-      title="Recibir un aviso en este equipo cuando llegue algo nuevo (con la app abierta)"
-      onClick={() => Notification.requestPermission().then(setPerm)}
+      title="Recibir un aviso en este celular o equipo cuando le asignen una visita o llegue algo nuevo, aunque la app esté cerrada"
+      onClick={() => enablePush(profile.uid).then(setPerm)}
     >
       🔔 Activar avisos
     </button>

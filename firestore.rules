@@ -126,6 +126,19 @@ service cloud.firestore {
       }
     }
 
+    // Celulares registrados para los avisos push (uno por navegador). Cada quien registra el suyo; el servidor
+    // (con la sesión de la oficina que asigna la visita) los lee para mandar el aviso y borra los que ya no sirven.
+    match /pushSubs/{id} {
+      allow read, delete: if isOffice() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if isActive()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'endpoint', 'keys', 'device', 'updatedAt'])
+        && str(request.resource.data.endpoint, 20, 1000) && request.resource.data.endpoint.matches('https://.*')
+        && request.resource.data['keys'].keys().hasOnly(['p256dh', 'auth'])
+        && str(request.resource.data['keys'].p256dh, 20, 200) && str(request.resource.data['keys'].auth, 8, 100)
+        && str(request.resource.data.device, 0, 200);
+    }
+
     // Encuesta de satisfacción del cliente. El id aleatorio va en el enlace del correo y es la llave: quien lo tiene la
     // lee y la responde una sola vez, sin cuenta (listar sigue prohibido). La crea quien cierra la orden, sin respuesta;
     // nadie, ni la oficina, puede cambiar después lo que contestó el cliente.

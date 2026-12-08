@@ -22,6 +22,8 @@ import type { CatalogItem, OrderPhoto, PublicInfo, Quote, ServiceOrder, Settings
 import { DEFAULT_SETTINGS, SEED_CATALOG } from './data/seed';
 import { padNumber, quoteNumber, today, uid } from './utils/format';
 import { normalizeTicket, notifyTickets } from './utils/tickets';
+import { syncPush } from './utils/push';
+import { notifyAssigned } from './utils/mail';
 import { normalizeOrder } from './utils/orders';
 
 /**
@@ -283,6 +285,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     );
   }, [tickets, isOffice]);
 
+  // Si este celular ya tiene permiso de avisos, queda registrado para los push de quien entró.
+  useEffect(() => {
+    void syncPush(profile.uid);
+  }, [profile.uid]);
+
   // Aviso del navegador cuando llega una solicitud nueva (oficina) o le asignan una visita (técnico).
   const seenTickets = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -365,7 +372,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     upsertTicket: (t) => {
       const current = tickets.find((x) => x.id === t.id);
-      return settle(setDoc(ref('tickets', t.id), { ...t, number: t.number || current?.number || '', updatedAt: new Date().toISOString() }));
+      const write = setDoc(ref('tickets', t.id), { ...t, number: t.number || current?.number || '', updatedAt: new Date().toISOString() });
+      // aviso push a los técnicos: a los recién asignados y, si cambió la fecha u hora, a los que ya iban
+      const open = ['asignado', 'en_camino', 'en_sitio'].includes(t.status);
+      const others = t.assignedTo.filter((u) => u !== profile.uid);
+      const added = open ? others.filter((u) => !current?.assignedTo.includes(u)) : [];
+      const moved =
+        open && current && (current.scheduledDate !== t.scheduledDate || current.scheduledTime !== t.scheduledTime)
+          ? others.filter((u) => current.assignedTo.includes(u))
+          : [];
+      if (isOffice && (added.length || moved.length))
+        write.then(() => {
+          if (added.length) notifyAssigned(t.id, added, 'asignado');
+          if (moved.length) notifyAssigned(t.id, moved, 'reprogramado');
+        }, () => undefined);
+      return settle(write);
     },
     setTicketStatus: (id, status, note) => {
       const now = new Date().toISOString();

@@ -16,6 +16,22 @@ export function notifyNewTicket(ticketId: string) {
   }).catch(() => undefined);
 }
 
+/** Aviso push a los técnicos de una visita (lo manda el servidor). Si falla, el técnico igual la ve en su agenda. */
+export async function notifyAssigned(ticketId: string, uids: string[], kind: 'asignado' | 'reprogramado') {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    const res = await fetch('/api/notify-assign', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
+      body: JSON.stringify({ ticketId, uids, kind }),
+    });
+    if (!res.ok) console.warn('Aviso push', res.status, await res.text());
+  } catch (e) {
+    console.warn('Aviso push', e);
+  }
+}
+
 /** Genera el PDF de la orden y lo envía a soporte (y al cliente, si se pide). */
 export async function sendOrderMail(o: ServiceOrder, photos: OrderPhoto[], s: Settings, copyToClient: boolean): Promise<string | null> {
   if (!navigator.onLine) return 'No hay conexión. Podrá enviarla desde «Órdenes de servicio» cuando vuelva la señal.';

@@ -26,8 +26,11 @@ y el uso con emuladores están en [`FIREBASE.md`](FIREBASE.md). La app está pub
 3. **El técnico** abre la app en **Mi agenda**: visitas atrasadas, de hoy, de mañana y próximas, con la dirección (botón
    *Cómo llegar* a Google Maps), *Llamar*, *WhatsApp*, el problema y las indicaciones. Avanza la visita con
    *Voy en camino → Llegué al sitio → Hacer orden de servicio*. La oficina ve cada cambio en el historial del ticket al instante.
-4. **Avisos:** con **🔔 Activar avisos**, el navegador avisa a la oficina cuando llega una solicitud y al técnico cuando le
-   asignan una visita, mientras la app esté abierta. El menú muestra cuántas hay pendientes.
+4. **Avisos:** con **🔔 Activar avisos**, al técnico le llega una notificación *push* en el celular cuando la oficina le
+   asigna una visita o le cambia la fecha, aunque tenga la app cerrada (al tocarla abre su agenda). En Android funciona
+   desde Chrome; en iPhone hay que instalar la app primero (Safari → Compartir → *Agregar a inicio*, iOS 16.4 o
+   superior) y activar los avisos desde ese ícono. Con la app abierta, la oficina también recibe un aviso cuando llega
+   una solicitud. El menú muestra cuántas hay pendientes.
 
 Las reglas de Firestore solo dejan al cliente crear solicitudes nuevas (sin ver ninguna); cada técnico ve únicamente
 sus tickets y solo puede cambiar el estado y sus notas.

@@ -82,6 +82,44 @@ export async function patchDoc(path, data, token) {
   throw new Error(`Firestore ${res.status}: ${await res.text()}`);
 }
 
+/** Borra un documento. Devuelve false si las reglas no lo permiten. */
+export async function deleteDoc(path, token) {
+  const res = await fetch(`${BASE}/${path}?key=${API_KEY}`, { method: 'DELETE', headers: headers(token) });
+  return res.ok;
+}
+
+/** Documentos de una colección cuyo campo está en la lista (máx. 30 valores). Devuelve [{ id, ...campos }]. */
+export async function queryIn(collection, field, values, token) {
+  const res = await fetch(`${BASE}:runQuery?key=${API_KEY}`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: collection }],
+        where: { fieldFilter: { field: { fieldPath: field }, op: 'IN', value: encode(values) } },
+      },
+    }),
+  });
+  if (res.status === 401) throw new HttpError(401, 'La sesión expiró. Vuelva a entrar.');
+  if (!res.ok) throw new Error(`Firestore ${res.status}: ${await res.text()}`);
+  return (await res.json())
+    .filter((r) => r.document)
+    .map((r) => ({ id: r.document.name.split('/').pop(), ...decodeFields(r.document.fields) }));
+}
+
+/** Exige que quien llama sea de la oficina (activo). El token ya lo valida Firestore al leer el perfil. */
+export async function requireOffice(token) {
+  let uid;
+  try {
+    uid = JSON.parse(Buffer.from(token.split('.')[1] || '', 'base64url').toString()).user_id;
+  } catch {
+    throw new HttpError(401, 'Sesión inválida. Vuelva a entrar.');
+  }
+  const me = uid && (await getDoc(`users/${uid}`, token));
+  if (!me || me.role !== 'oficina' || me.active !== true) throw new HttpError(403, 'Solo la oficina puede hacer esto.');
+  return me;
+}
+
 // ---------- Correo ----------
 let transport;
 export function mailer() {

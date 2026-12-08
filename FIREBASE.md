@@ -54,6 +54,24 @@ la sesión de quien la envía, así que las mismas reglas de `firestore.rules` d
 de una solicitud web, las reglas dejan leer esa solicitud sin sesión (solo por su id, que es aleatorio) hasta que se marca
 como avisada.
 
+## Notificaciones push (Vercel)
+
+Cuando la oficina asigna o reprograma una visita, `api/notify-assign` le manda un aviso push al celular de cada técnico
+(estándar Web Push con claves VAPID propias; no usa Firebase Cloud Messaging ni cuenta de servicio). Para activarlo:
+
+1. En la carpeta del proyecto, genere el par de claves (una sola vez): `npx web-push generate-vapid-keys`
+2. En Vercel → **Settings → Environment Variables** agregue:
+
+| Variable | Valor |
+|---|---|
+| `VITE_VAPID_PUBLIC_KEY` | La *Public Key*. Es pública: la app la usa para suscribir el celular. |
+| `VAPID_PRIVATE_KEY` | La *Private Key*. Es secreta: péguela solo en Vercel. |
+| `VAPID_SUBJECT` | Opcional. Contacto para los servicios de push; por defecto `mailto:ingenieria@rtsoldeing.com`. |
+
+3. Vuelva a desplegar (la clave pública se incluye al compilar la app).
+
+Sin estas variables la app funciona igual, solo que sin avisos push. Si algún día cambia las claves, cada celular se vuelve a suscribir solo la próxima vez que abra la app.
+
 ## Roles
 
 | | Técnico | Oficina |
@@ -81,6 +99,7 @@ nunca se repita entre dos técnicos. Generar cotizaciones sí necesita conexión
 | `tickets/{id}` | Solicitudes de servicio (`assignedTo` = uids, `orderId` si se cerró con orden) |
 | `orders/{id}` | Órdenes de servicio (firma en PNG dentro del documento) |
 | `orders/{id}/photos/{id}` | Fotos de la orden, una por documento (JPEG reducido) |
+| `pushSubs/{id}` | Celular registrado para los avisos push (uno por navegador, con el uid de quien entró). Cada quien registra el suyo; solo la oficina los lee todos |
 | `surveys/{id}` | Encuesta de satisfacción de una orden. El id aleatorio va en el enlace del correo: con él se lee y se responde una vez, sin cuenta; listar es solo de la oficina |
 | `public/main` | Teléfono y correo que ve el cliente en el formulario público |
 | `users/{uid}` | Perfil: nombre, correo, `role` (`tecnico`/`oficina`), `active` |
