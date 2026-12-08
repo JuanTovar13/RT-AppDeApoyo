@@ -81,6 +81,9 @@ Sin estas variables la app funciona igual, solo que sin avisos push. Si algún d
 | Cotizaciones, catálogo, configuración | — | Sí |
 | Usuarios | — | Activa, desactiva y cambia roles |
 
+A los técnicos siempre se les pueden asignar tickets. De la oficina, solo a quien tenga marcado **Hace visitas** en
+Configuración → Usuarios (p. ej. el gerente): queda como `fieldWork: true` en su perfil y le aparece **Mi agenda**.
+
 ## Sin señal
 
 La app guarda una copia local. Un técnico puede llenar y guardar órdenes de servicio sin conexión: se sincronizan

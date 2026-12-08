@@ -220,7 +220,8 @@ function UsersSection() {
       <h2>Usuarios {pending > 0 && <span className="badge badge-enviado">{pending} por activar</span>}</h2>
       <p className="muted">
         Cada persona crea su cuenta desde la pantalla de inicio de sesión y aquí se activa. Los <strong>técnicos</strong> ven su agenda de
-        visitas y llenan las órdenes de servicio; la <strong>oficina</strong> ve todo: cotizaciones, catálogo y configuración.
+        visitas y llenan las órdenes de servicio; la <strong>oficina</strong> ve todo: cotizaciones, catálogo y configuración. A quien
+        es de oficina pero también sale a trabajos (como el gerente), márquele <strong>Hace visitas</strong> para poder asignarle tickets.
       </p>
       <table className="table">
         <thead>
@@ -228,6 +229,7 @@ function UsersSection() {
             <th>Nombre</th>
             <th>Correo</th>
             <th>Rol</th>
+            <th>Hace visitas</th>
             <th>Estado</th>
           </tr>
         </thead>
@@ -248,6 +250,16 @@ function UsersSection() {
                     <option value="tecnico">Técnico</option>
                     <option value="oficina">Oficina</option>
                   </select>
+                </td>
+                <td data-label="Hace visitas">
+                  {u.role === 'tecnico' ? (
+                    <span className="muted">Sí</span>
+                  ) : (
+                    <label className="check" title="Se le pueden asignar tickets y le aparecen en su agenda">
+                      <input type="checkbox" checked={!!u.fieldWork} onChange={(e) => updateUser(u.uid, { fieldWork: e.target.checked })} />
+                      <span>{u.fieldWork ? 'Sí' : 'No'}</span>
+                    </label>
+                  )}
                 </td>
                 <td data-label="Estado">
                   {me ? (

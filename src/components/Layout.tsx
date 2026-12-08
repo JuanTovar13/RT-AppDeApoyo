@@ -22,9 +22,10 @@ const techLinks = [
 export function Layout() {
   const { signOut } = useAuth();
   const { isOffice, profile, tickets, orders } = useStore();
-  const links = isOffice ? officeLinks : techLinks;
   // contador en el menú: solicitudes por asignar (oficina) y visitas pendientes de quien entró
   const mine = tickets.filter((t) => t.assignedTo.includes(profile.uid) && ['asignado', 'en_camino', 'en_sitio'].includes(t.status)).length;
+  // «Mi agenda» en la oficina solo para quien hace visitas (o aún tiene alguna asignada)
+  const links = isOffice ? officeLinks.filter((l) => l.to !== '/agenda' || profile.fieldWork || mine > 0) : techLinks;
   const badges: Record<string, number> = {
     '/tickets': tickets.filter((t) => t.status === 'nuevo').length,
     [isOffice ? '/agenda' : '/']: mine,

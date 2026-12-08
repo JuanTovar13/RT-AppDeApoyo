@@ -128,6 +128,8 @@ export interface UserProfile {
   role: Role;
   /** la oficina activa las cuentas nuevas */
   active: boolean;
+  /** solo oficina: también sale a hacer visitas (p. ej. el gerente) y se le pueden asignar tickets */
+  fieldWork?: boolean;
   createdAt: string;
 }
 

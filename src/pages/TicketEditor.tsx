@@ -23,7 +23,9 @@ export function TicketEditor({ id }: { id: string }) {
     );
 
   const set = <K extends keyof Ticket>(k: K, v: Ticket[K]) => setT((p) => p && { ...p, [k]: v });
-  const people = users.filter((u) => u.active || t.assignedTo.includes(u.uid));
+  // técnicos activos y, de la oficina, solo quienes también hacen visitas (se marca en Configuración → Usuarios);
+  // quien ya estaba asignado se sigue mostrando para poder quitarlo
+  const people = users.filter((u) => (u.active && (u.role === 'tecnico' || u.fieldWork)) || t.assignedTo.includes(u.uid));
   const toggle = (uid: string) => {
     const assignedTo = t.assignedTo.includes(uid) ? t.assignedTo.filter((x) => x !== uid) : [...t.assignedTo, uid];
     setT({ ...t, assignedTo, assignedNames: assignedTo.map((u) => users.find((x) => x.uid === u)?.name ?? '?') });

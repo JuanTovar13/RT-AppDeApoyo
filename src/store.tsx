@@ -98,7 +98,7 @@ interface Store extends Data {
   closeTicketWithOrder: (ticketId: string, o: ServiceOrder) => Promise<boolean>;
   /** oficina: crea (o reutiliza) la cotización de lo que la orden dejó pendiente */
   createQuoteFromOrder: (orderId: string) => Promise<string>;
-  updateUser: (uid: string, patch: Partial<Pick<UserProfile, 'role' | 'active' | 'name'>>) => void;
+  updateUser: (uid: string, patch: Partial<Pick<UserProfile, 'role' | 'active' | 'name' | 'fieldWork'>>) => void;
   exportData: () => string;
   importData: (json: string) => Promise<void>;
   /** Datos de la versión anterior guardados en este navegador, si los hay */

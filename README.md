@@ -21,7 +21,7 @@ y el uso con emuladores están en [`FIREBASE.md`](FIREBASE.md). La app está pub
    tan urgente es (*Urgente* = hoy, *Pronto* = 1–2 días, *Programar*). El enlace está en **Configuración** y en **Tickets**
    para compartirlo por WhatsApp Business, la web o un QR. Lo que llega por llamada se registra con **+ Registrar solicitud**.
 2. **La oficina / el gerente** ve la bandeja **Tickets → Por asignar**, ordenada por urgencia y antigüedad. En cada ticket
-   elige quién va (técnicos o él mismo), la fecha, la hora y las indicaciones; la app avisa si esas personas ya tienen
+   elige quién va (técnicos, o de la oficina quien tenga marcado «Hace visitas» en Configuración → Usuarios), la fecha, la hora y las indicaciones; la app avisa si esas personas ya tienen
    visitas ese día y si va menos personal del mínimo. Cada ticket recibe un consecutivo `TK-2026-0001`.
 3. **El técnico** abre la app en **Mi agenda**: visitas atrasadas, de hoy, de mañana y próximas, con la dirección (botón
    *Cómo llegar* a Google Maps), *Llamar*, *WhatsApp*, el problema y las indicaciones. Avanza la visita con
