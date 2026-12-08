@@ -61,7 +61,9 @@ function CatalogRow({ item, onSave, onDelete }: { item: CatalogItem; onSave: (c:
         <input {...field('unit')} />
       </td>
       <td data-label="Precio">
-        <input type="number" min={0} value={c.price} onChange={(e) => setC({ ...c, price: +e.target.value })} onBlur={() => commit()} />
+        <div className="money-in">
+          <input type="number" min={0} value={c.price} onChange={(e) => setC({ ...c, price: +e.target.value })} onBlur={() => commit()} />
+        </div>
       </td>
       <td className="right muted c-hide c-wide">
         {money(c.price)} / {c.unit}

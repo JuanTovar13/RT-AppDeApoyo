@@ -252,20 +252,24 @@ export function QuoteEditor() {
                     <input type="number" min={0} step="any" value={l.quantity} onChange={(e) => updateLine(key, l.id, { quantity: +e.target.value })} />
                   </td>
                   <td data-label="Costo">
-                    <input
-                      type="number"
-                      min={0}
-                      step="any"
-                      placeholder="—"
-                      value={l.cost ?? ''}
-                      onChange={(e) => {
-                        const cost = e.target.value === '' ? undefined : +e.target.value;
-                        updateLine(key, l.id, cost ? { cost, unitPrice: priceFromCost(cost, margin) } : { cost: undefined });
-                      }}
-                    />
+                    <div className="money-in">
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        placeholder="—"
+                        value={l.cost ?? ''}
+                        onChange={(e) => {
+                          const cost = e.target.value === '' ? undefined : +e.target.value;
+                          updateLine(key, l.id, cost ? { cost, unitPrice: priceFromCost(cost, margin) } : { cost: undefined });
+                        }}
+                      />
+                    </div>
                   </td>
                   <td data-label="Vr. unitario">
-                    <input type="number" min={0} step="any" value={l.unitPrice} onChange={(e) => updateLine(key, l.id, { unitPrice: +e.target.value })} />
+                    <div className="money-in">
+                      <input type="number" min={0} step="any" value={l.unitPrice} onChange={(e) => updateLine(key, l.id, { unitPrice: +e.target.value })} />
+                    </div>
                   </td>
                   <td className="right c-full c-total" data-label="Vr. total">{money(lineTotal(l))}</td>
                   <td className="nowrap c-del">

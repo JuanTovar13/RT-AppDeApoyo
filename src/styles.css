@@ -21,6 +21,10 @@ a:hover { text-decoration: underline; }
 h1 { font-size: 1.55rem; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
 h2 { font-size: 1.02rem; margin: 0 0 14px; color: var(--gray-dark); letter-spacing: 0.02em; }
 .muted { color: var(--muted); margin: 0; }
+/* campo de dinero con $ al inicio */
+.money-in { position: relative; }
+.money-in::before { content: "$"; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.money-in > input, .table.edit .money-in > input { padding-left: 22px; }
 /* descripción de una tarjeta: separada de lo que sigue */
 .card > p.muted:not(:last-child), .section-body > p.muted:not(:last-child) { margin-bottom: 14px; }
 .right { text-align: right; }
