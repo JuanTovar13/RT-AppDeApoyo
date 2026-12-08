@@ -78,6 +78,8 @@ interface Store extends Data {
   importCatalog: (items: CatalogItem[]) => Promise<void>;
   createManualQuote: () => Promise<string>;
   upsertQuote: (q: Quote) => void;
+  /** cambia solo el estado (no pisa otros cambios sin guardar) */
+  setQuoteStatus: (id: string, status: Quote['status']) => void;
   deleteQuote: (id: string) => void;
   /** oficina: crea o edita un ticket completo */
   upsertTicket: (t: Ticket) => Promise<boolean>;
@@ -363,6 +365,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
 
     upsertQuote: (q) => bg(setDoc(ref('quotes', q.id), q)),
+    setQuoteStatus: (id, status) => bg(updateDoc(ref('quotes', id), { status })),
     deleteQuote: (id) => {
       const q = quotes.find((x) => x.id === id);
       bg(deleteDoc(ref('quotes', id)));

@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import type { ServiceOrder } from '../types';
 import { fmtDate } from '../utils/format';
 import { RESULT } from '../utils/orders';
+import { Mail } from 'lucide-react';
 
 type Tab = 'todas' | 'revisar' | 'cotizar' | 'sinEnviar' | 'borradores';
 
@@ -108,7 +109,7 @@ export function Orders() {
                       </td>
                     )}
                     <td className="right nowrap c-actions">
-                      {isOffice && o.status === 'firmada' && !o.mailedAt && <span className="badge b-warn" title="No se ha enviado por correo">✉ Sin enviar</span>}{' '}
+                      {isOffice && o.status === 'firmada' && !o.mailedAt && <span className="badge b-warn" title="No se ha enviado por correo"><Mail aria-hidden /> Sin enviar</span>}{' '}
                       {o.needsQuote &&
                         (quote ? (
                           <Link className="btn sm" to={`/cotizaciones/${quote.id}`}>

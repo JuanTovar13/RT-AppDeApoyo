@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import { publicFormUrl } from '../utils/tickets';
 import { enablePush, needsInstallOnIos, pushSupported } from '../utils/push';
+import { Bell, Check } from 'lucide-react';
 
 /** Pide permiso para los avisos y registra el celular para los push (solo se muestra mientras no se haya decidido). */
 export function NotifyButton() {
@@ -12,7 +13,7 @@ export function NotifyButton() {
   if (!supported && needsInstallOnIos())
     return (
       <span className="muted" title="En Safari: Compartir → Agregar a inicio, y abrir RT Link desde ese ícono">
-        🔔 Para recibir avisos, agregue RT Link a la pantalla de inicio
+        <Bell aria-hidden /> Para recibir avisos, agregue RT Link a la pantalla de inicio
       </span>
     );
   if (!supported || perm !== 'default') return null;
@@ -22,7 +23,7 @@ export function NotifyButton() {
       title="Recibir un aviso en este celular o equipo cuando le asignen una visita o llegue algo nuevo, aunque la app esté cerrada"
       onClick={() => enablePush(profile.uid).then(setPerm)}
     >
-      🔔 Activar avisos
+      <Bell aria-hidden /> Activar avisos
     </button>
   );
 }
@@ -49,7 +50,7 @@ export function ShareFormLink({ compact = false }: { compact?: boolean }) {
         {url}
       </a>
       <button className="btn sm" onClick={copy}>
-        {copied ? '✓ Copiado' : 'Copiar enlace'}
+        {copied ? <><Check aria-hidden /> Copiado</> : 'Copiar enlace'}
       </button>
       {'share' in navigator && (
         <button className="btn sm" onClick={share}>

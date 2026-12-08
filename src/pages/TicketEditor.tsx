@@ -5,6 +5,7 @@ import type { Ticket, TicketEvent, TicketUrgency } from '../types';
 import { TicketStatusBadge, UrgencyBadge, when } from '../components/TicketCard';
 import { fmtDate, today } from '../utils/format';
 import { SERVICE_TYPES, STATUS, URGENCY, ago, emptyTicket, isOpen, mapsUrl, telUrl, whatsappUrl } from '../utils/tickets';
+import { ClipboardList, MapPin, MessageCircle, Phone, Trash2 } from 'lucide-react';
 
 export function TicketEditor({ id }: { id: string }) {
   const { tickets, orders, users, settings, profile, upsertTicket, setTicketStatus, deleteTicket } = useStore();
@@ -136,16 +137,16 @@ export function TicketEditor({ id }: { id: string }) {
                 {t.phone && (
                   <>
                     <a className="btn sm" href={telUrl(t.phone)}>
-                      📞 Llamar
+                      <Phone aria-hidden /> Llamar
                     </a>
                     <a className="btn sm" href={whatsappUrl(t.phone)} target="_blank" rel="noreferrer">
-                      💬 WhatsApp
+                      <MessageCircle aria-hidden /> WhatsApp
                     </a>
                   </>
                 )}
                 {t.address && (
                   <a className="btn sm" href={mapsUrl(t)} target="_blank" rel="noreferrer">
-                    🗺 Ver en el mapa
+                    <MapPin aria-hidden /> Ver en el mapa
                   </a>
                 )}
               </div>
@@ -247,7 +248,7 @@ export function TicketEditor({ id }: { id: string }) {
               {live?.orderId && (
                 <p>
                   <Link className="btn sm" to={`/ordenes/${live.orderId}`}>
-                    🧾 Ver orden de servicio {orders.find((o) => o.id === live.orderId)?.number ?? ''}
+                    <ClipboardList aria-hidden /> Ver orden de servicio {orders.find((o) => o.id === live.orderId)?.number ?? ''}
                   </Link>
                 </p>
               )}
@@ -285,7 +286,7 @@ export function TicketEditor({ id }: { id: string }) {
             className="btn ghost"
             onClick={() => confirm('¿Eliminar este ticket? No se puede deshacer. Si el cliente desistió, mejor use «Cancelar».') && (deleteTicket(t.id), navigate('/tickets'))}
           >
-            🗑
+            <Trash2 aria-label="Eliminar" />
           </button>
         )}
         {!isNew && !closed && (

@@ -4,6 +4,7 @@ import type { CatalogItem, CatalogKind } from '../types';
 import { money, uid } from '../utils/format';
 import { BRANDS } from '../data/seed';
 import { decodeFile, guessBrand, parseCsv, planImport, toTable, type Field, type PriceTable } from '../utils/priceList';
+import { Trash2, Upload } from 'lucide-react';
 
 const TABS: { kind: CatalogKind; label: string; unit: string }[] = [
   { kind: 'equipo', label: 'Equipos', unit: 'und' },
@@ -67,7 +68,7 @@ function CatalogRow({ item, onSave, onDelete }: { item: CatalogItem; onSave: (c:
       </td>
       <td className="c-del">
         <button className="btn ghost sm" title="Eliminar" onClick={() => confirm(`¿Eliminar «${c.name}» del catálogo?`) && onDelete()}>
-          🗑
+          <Trash2 aria-label="Eliminar" />
         </button>
       </td>
     </tr>
@@ -275,7 +276,7 @@ export function Catalog() {
         </div>
         <div className="row">
           <button className="btn" onClick={() => setImporting((v) => !v)}>
-            ⬆ Importar lista de precios
+            <Upload aria-hidden /> Importar lista de precios
           </button>
           <button className="btn primary" onClick={add}>
             + Agregar {realBrand ? `(${realBrand})` : ''}

@@ -5,10 +5,11 @@ import { computeTotals } from '../utils/calc';
 import { fmtDate, money } from '../utils/format';
 import type { Quote, Settings } from '../types';
 const downloadQuotePdf = async (q: Quote, s: Settings) => (await import('../utils/pdf')).downloadQuotePdf(q, s);
-import { StatusBadge } from '../components/StatusBadge';
+import { QuoteStatusSelect } from '../components/StatusBadge';
+import { Download } from 'lucide-react';
 
 export function Quotes() {
-  const { quotes, settings, createManualQuote } = useStore();
+  const { quotes, settings, createManualQuote, setQuoteStatus } = useStore();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState(false);
@@ -70,12 +71,20 @@ export function Quotes() {
                   <td className="c-full" data-label="Asunto">{x.subject}</td>
                   <td data-label="Orden">{x.reportNumber ?? '—'}</td>
                   <td className="c-end">
-                    <StatusBadge status={x.status} />
+                    <QuoteStatusSelect status={x.status} onChange={(s) => setQuoteStatus(x.id, s)} />
                   </td>
                   <td className="right c-total">{money(computeTotals(x).total)}</td>
                   <td className="right c-actions">
-                    <button className="btn sm" title="Descargar PDF" onClick={() => downloadQuotePdf(x, settings)}>
-                      ⬇ PDF
+                    <button
+                      className="btn sm"
+                      title="Descargar PDF"
+                      onClick={async () => {
+                        await downloadQuotePdf(x, settings);
+                        if (x.status === 'borrador' && confirm(`PDF de ${x.number} descargado. ¿Marcarla como «Enviada al cliente»?`))
+                          setQuoteStatus(x.id, 'enviada');
+                      }}
+                    >
+                      <Download aria-hidden /> PDF
                     </button>
                   </td>
                 </tr>

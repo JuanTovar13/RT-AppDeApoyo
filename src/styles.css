@@ -44,7 +44,7 @@ h2 { font-size: 1.02rem; margin: 0 0 14px; color: var(--gray-dark); letter-spaci
 }
 .sidebar nav a:hover { background: var(--bg); text-decoration: none; }
 .sidebar nav a.active { background: var(--red); color: #fff; }
-.sidebar nav .icon { width: 20px; text-align: center; }
+.sidebar nav .icon { width: 20px; height: 20px; }
 .sidebar-foot { margin-top: auto; padding: 14px; font-size: 0.75rem; color: var(--muted); text-align: center; }
 .content { flex: 1; padding: 28px 36px 0; max-width: 1280px; min-width: 0; }
 
@@ -83,10 +83,16 @@ textarea { resize: vertical; }
 .brand-filter { gap: 4px; }
 .brand-filter .count { font-size: 0.72rem; opacity: 0.75; margin-left: 2px; }
 
+/* ---------- Íconos (Lucide) ---------- */
+/* del tamaño del texto que acompañan; dentro de botones el espacio lo da el gap */
+.lucide { width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex-shrink: 0; stroke-width: 2; }
+.btn .lucide { width: 1.05em; height: 1.05em; }
+
 /* ---------- Buttons ---------- */
 .btn {
   font: inherit; font-weight: 600; border: 1px solid #cfcfcf; background: #fff; color: var(--gray-dark);
-  padding: 8px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-block;
+  padding: 8px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .btn:hover { background: var(--bg); text-decoration: none; }
 .btn:disabled { opacity: 0.45; cursor: default; }
@@ -120,6 +126,12 @@ textarea { resize: vertical; }
 .badge-enviada { background: #fff3d6; color: #8a5a00; }
 .badge-aprobada { background: #dff4e4; color: #1d6b33; }
 .badge-rechazada { background: var(--red-soft); color: var(--red-dark); }
+/* estado de cotización editable: se ve como la etiqueta */
+select.status-select { width: auto; font-size: 0.78rem; font-weight: 700; padding: 4px 8px; border-radius: 99px; border: 1px solid transparent; background-color: #eee; color: var(--gray-dark); cursor: pointer; }
+select.status-select.badge-enviada { background-color: #fff3d6; color: #8a5a00; }
+select.status-select.badge-aprobada { background-color: #dff4e4; color: #1d6b33; }
+select.status-select.badge-rechazada { background-color: var(--red-soft); color: var(--red-dark); }
+select.status-select option { background: #fff; color: var(--text, #222); font-weight: 400; }
 .alert { background: #fff3d6; border: 1px solid #f0d48a; color: #6b4a00; padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; }
 .alert.info { background: #e8f3ff; border-color: #b6d6f5; color: #17406b; }
 .alert p { margin: 0; }
@@ -193,7 +205,7 @@ textarea { resize: vertical; }
     flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 2px;
     font-size: 0.68rem; text-align: center; border-radius: 10px; min-width: 0;
   }
-  .sidebar nav a .icon { font-size: 1.15rem; width: auto; }
+  .sidebar nav a .icon { width: 22px; height: 22px; }
 
   .content { padding: 16px 12px calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); }
   h1 { font-size: 1.25rem; flex-wrap: wrap; gap: 6px; }
@@ -265,6 +277,62 @@ textarea { resize: vertical; }
 /* columnas secundarias que se ocultan en pantallas medianas */
 @media (max-width: 1280px) {
   .c-wide { display: none; }
+}
+
+/* Pantallas medianas (portátil pequeño, tableta horizontal, ventana a media pantalla):
+   el menú lateral pasa a una barra angosta de íconos para dejarle espacio a las tablas */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .sidebar { width: 84px; }
+  .brand { padding: 12px 8px 6px; }
+  .brand img { width: 56px; }
+  .label-full { display: none; }
+  .label-short { display: inline; }
+  .sidebar nav { padding: 8px 6px; gap: 4px; }
+  .sidebar nav a {
+    position: relative; flex-direction: column; justify-content: center; gap: 3px; padding: 8px 2px;
+    font-size: 0.68rem; text-align: center;
+  }
+  .sidebar nav a .icon { width: 22px; height: 22px; }
+  .sidebar nav .nav-badge { position: absolute; top: 3px; left: calc(50% + 6px); margin: 0; }
+  .sidebar-foot { padding: 10px 6px; font-size: 0.68rem; }
+  .sidebar-user { overflow-wrap: anywhere; }
+  .sidebar-foot .btn { padding: 5px 4px; font-size: 0.72rem; white-space: normal; }
+  .content { padding: 22px 22px 0; }
+  .table td.c-actions { white-space: normal; }
+}
+
+/* Tableta vertical y ventanas angostas: las listas pasan a tarjetas (como en el celular), de a dos por fila */
+@media (min-width: 761px) and (max-width: 900px) {
+  .table:not(.edit) thead { display: none; }
+  .table:not(.edit), .table:not(.edit) tbody { display: block; }
+  .table:not(.edit) tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .table:not(.edit) tbody tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-content: start; position: relative;
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff;
+  }
+  .table:not(.edit) td { display: block; border: none; padding: 0; min-width: 0; text-align: left; white-space: normal; }
+  .table:not(.edit) td[data-label]::before {
+    content: attr(data-label); display: block; font-size: 0.68rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 2px;
+  }
+  .table:not(.edit) .c-full { grid-column: 1 / -1; }
+  .table:not(.edit) .c-first { order: -1; }
+  .table:not(.edit) .c-title { font-size: 1rem; }
+  .table:not(.edit) td.c-end { text-align: right; justify-self: end; }
+  .table:not(.edit) td.c-total {
+    grid-column: 2; font-weight: 700; color: var(--red); font-size: 1.02rem;
+    display: flex; justify-content: flex-end; align-items: baseline; gap: 8px;
+  }
+  .table:not(.edit) td.c-total::before { margin: 0; }
+  .table:not(.edit) .c-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: stretch; }
+  .table:not(.edit) .c-actions .btn:not(.ghost) { flex: 1; text-align: center; padding: 8px 10px; }
+  .table:not(.edit) td.c-hide { display: none; }
+}
+
+/* Si aun así una tabla no cabe, se desplaza dentro de su tarjeta y no toda la página */
+@media (min-width: 761px) {
+  .card:has(> .table:not(.edit)) { overflow-x: auto; }
+  .table:not(.edit) td.c-title { white-space: nowrap; }
 }
 
 /* ---------- Tickets de servicio ---------- */

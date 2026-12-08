@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { buildArchive, parseArchive, purge, selectOld } from '../utils/archive';
+import { Download, Trash2 } from 'lucide-react';
 
 const yearAgo = () => {
   const d = new Date();
@@ -104,10 +105,10 @@ export function ArchiveSection() {
       </p>
       <div className="row">
         <button className="btn" disabled={!!busy || total === 0} onClick={download}>
-          1. ⬇ Descargar respaldo
+          <Download aria-hidden /> 1. Descargar respaldo
         </button>
         <button className="btn danger" disabled={!!busy || total === 0} onClick={() => fileRef.current?.click()}>
-          2. Borrar de la nube…
+          <Trash2 aria-hidden /> 2. Borrar de la nube…
         </button>
         <input
           ref={fileRef}

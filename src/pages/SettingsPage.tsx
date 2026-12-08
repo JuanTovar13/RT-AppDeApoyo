@@ -5,6 +5,7 @@ import type { Settings, UserProfile } from '../types';
 import { ShareFormLink } from '../components/TicketTools';
 import { ArchiveSection } from '../components/ArchiveSection';
 import { parseArchive, restoreArchive } from '../utils/archive';
+import { Check, Download, Upload } from 'lucide-react';
 
 export function SettingsPage() {
   const store = useStore();
@@ -79,7 +80,7 @@ export function SettingsPage() {
 
   const saveButton = (
     <div className="actions">
-      {saved && <span className="muted">✓ Guardado</span>}
+      {saved && <span className="muted"><Check aria-hidden /> Guardado</span>}
       <button
         className="btn primary"
         onClick={() => {
@@ -224,10 +225,10 @@ export function SettingsPage() {
         </p>
         <div className="row">
           <button className="btn" onClick={exportBackup}>
-            ⬇ Exportar respaldo (.json)
+            <Download aria-hidden /> Exportar respaldo (.json)
           </button>
           <button className="btn" disabled={importing} onClick={() => fileRef.current?.click()}>
-            ⬆ Importar respaldo
+            <Upload aria-hidden /> Importar respaldo
           </button>
           <input
             ref={fileRef}

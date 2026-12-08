@@ -3,20 +3,21 @@ import logo from '../assets/logo.png';
 import { useAuth } from '../auth';
 import { useStore } from '../store';
 import { forgetPushDevice } from '../utils/push';
+import { CalendarDays, CircleDollarSign, ClipboardList, House, Package, Settings, Ticket } from 'lucide-react';
 
 const officeLinks = [
-  { to: '/', label: 'Inicio', short: 'Inicio', icon: '⌂', end: true },
-  { to: '/tickets', label: 'Tickets de servicio', short: 'Tickets', icon: '🎫' },
-  { to: '/agenda', label: 'Mi agenda', short: 'Agenda', icon: '🗓' },
-  { to: '/ordenes', label: 'Órdenes de servicio', short: 'Órdenes', icon: '🧾' },
-  { to: '/cotizaciones', label: 'Cotizaciones', short: 'Cotizar', icon: '💲' },
-  { to: '/catalogo', label: 'Catálogo de precios', short: 'Catálogo', icon: '📦' },
-  { to: '/configuracion', label: 'Configuración', short: 'Ajustes', icon: '⚙' },
+  { to: '/', label: 'Inicio', short: 'Inicio', icon: House, end: true },
+  { to: '/tickets', label: 'Tickets de servicio', short: 'Tickets', icon: Ticket },
+  { to: '/agenda', label: 'Mi agenda', short: 'Agenda', icon: CalendarDays },
+  { to: '/ordenes', label: 'Órdenes de servicio', short: 'Órdenes', icon: ClipboardList },
+  { to: '/cotizaciones', label: 'Cotizaciones', short: 'Cotizar', icon: CircleDollarSign },
+  { to: '/catalogo', label: 'Catálogo de precios', short: 'Catálogo', icon: Package },
+  { to: '/configuracion', label: 'Configuración', short: 'Ajustes', icon: Settings },
 ];
 
 const techLinks = [
-  { to: '/', label: 'Mi agenda', short: 'Agenda', icon: '🗓', end: true },
-  { to: '/ordenes', label: 'Órdenes de servicio', short: 'Órdenes', icon: '🧾' },
+  { to: '/', label: 'Mi agenda', short: 'Agenda', icon: CalendarDays, end: true },
+  { to: '/ordenes', label: 'Órdenes de servicio', short: 'Órdenes', icon: ClipboardList },
 ];
 
 export function Layout() {
@@ -58,7 +59,7 @@ export function Layout() {
         <nav>
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'active' : '')}>
-              <span className="icon">{l.icon}</span>
+              <l.icon className="icon" aria-hidden />
               <span className="label-full">{l.label}</span>
               <span className="label-short">{l.short}</span>
               {badges[l.to] > 0 && <span className="nav-badge">{badges[l.to]}</span>}

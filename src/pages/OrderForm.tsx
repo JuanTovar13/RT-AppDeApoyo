@@ -7,6 +7,7 @@ import { fmtDate, uid } from '../utils/format';
 import { MAX_PHOTOS, ORDER_TYPES, RESULT, emptyOrder, missingForClose, orderFromTicket, shrinkPhoto } from '../utils/orders';
 import { SERVICE_TYPES, isOpen } from '../utils/tickets';
 import { sendOrderMail } from '../utils/mail';
+import { Camera, Check, Download, Mail, Send, Trash2, X } from 'lucide-react';
 
 const isValidEmail = (v: string) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(v.trim());
 
@@ -216,7 +217,7 @@ export function OrderForm({ id }: { id: string }) {
           {live.mailedAt
             ? `Enviada por correo el ${new Date(live.mailedAt).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}.`
             : 'Esta orden aún no se ha enviado por correo a soporte.'}
-          {mailMsg && <p className={mailMsg.ok ? '' : 'error-text'}>{mailMsg.ok ? '✓ ' : ''}{mailMsg.text}</p>}
+          {mailMsg && <p className={mailMsg.ok ? '' : 'error-text'}>{mailMsg.ok && <><Check aria-hidden />{' '}</>}{mailMsg.text}</p>}
         </div>
       )}
 
@@ -336,7 +337,7 @@ export function OrderForm({ id }: { id: string }) {
                 <img src={p.data} alt="" />
                 {!locked && (
                   <button type="button" className="btn sm photo-del" title="Quitar" onClick={() => removePhoto(p)} disabled={signed}>
-                    ✕
+                    <X aria-label="Quitar" />
                   </button>
                 )}
               </figure>
@@ -344,7 +345,7 @@ export function OrderForm({ id }: { id: string }) {
             {!signed && photos.length < MAX_PHOTOS && (
               <label className="photo-add">
                 <input type="file" accept="image/*" multiple onChange={(e) => (addPhotos([...(e.target.files ?? [])]), (e.target.value = ''))} />
-                <span>{photoBusy ? 'Procesando…' : '📷 Agregar fotos'}</span>
+                <span>{photoBusy ? 'Procesando…' : <><Camera aria-hidden /> Agregar fotos</>}</span>
               </label>
             )}
           </div>
@@ -405,18 +406,18 @@ export function OrderForm({ id }: { id: string }) {
             title="Eliminar"
             onClick={() => confirm('¿Eliminar esta orden y sus fotos? No se puede deshacer.') && (store.deleteOrder(o.id), navigate('/ordenes'))}
           >
-            🗑
+            <Trash2 aria-label="Eliminar" />
           </button>
         )}
         {signed && (
           <button className="btn" disabled={!!busy} onClick={download}>
-            {busy === 'pdf' ? 'Generando…' : 'Descargar PDF'}
+            {busy === 'pdf' ? 'Generando…' : <><Download aria-hidden /> Descargar PDF</>}
           </button>
         )}
         <span className="spacer" />
         {signed && isOffice && (
           <button className="btn" disabled={!!busy} onClick={() => mail(current())}>
-            {busy === 'mail' ? 'Enviando…' : live.mailedAt ? 'Reenviar por correo' : '✉ Enviar por correo'}
+            {busy === 'mail' ? 'Enviando…' : live.mailedAt ? <><Mail aria-hidden /> Reenviar por correo</> : <><Mail aria-hidden /> Enviar por correo</>}
           </button>
         )}
         {signed && isOffice && (live.quoteId ? (
@@ -437,12 +438,12 @@ export function OrderForm({ id }: { id: string }) {
         )}
         {isOffice && !signed && (
           <button className="btn primary" disabled={!!busy} onClick={close}>
-            {busy === 'close' || busy === 'mail' ? 'Cerrando…' : '✓ Cerrar y enviar'}
+            {busy === 'close' || busy === 'mail' ? 'Cerrando…' : <><Send aria-hidden /> Cerrar y enviar</>}
           </button>
         )}
         {!isOffice && !signed && (
           <button className="btn primary" disabled={!!busy} onClick={save}>
-            {busy === 'save' ? 'Guardando…' : '✓ Guardar'}
+            {busy === 'save' ? 'Guardando…' : <><Check aria-hidden /> Guardar</>}
           </button>
         )}
       </div>

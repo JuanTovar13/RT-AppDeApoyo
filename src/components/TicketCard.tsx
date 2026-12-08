@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Ticket, TicketStatus, TicketUrgency } from '../types';
 import { fmtDate } from '../utils/format';
 import { STATUS, URGENCY, ago } from '../utils/tickets';
+import { CalendarDays, Globe, HardHat, MapPin, Phone } from 'lucide-react';
 
 export const UrgencyBadge = ({ urgency }: { urgency: TicketUrgency }) => (
   <span className={`badge urg-${urgency}`}>{URGENCY[urgency].label}</span>
@@ -26,13 +27,13 @@ export function TicketCard({ t }: { t: Ticket }) {
         <TicketStatusBadge status={t.status} />
         <span className="muted ticket-no">{t.number || 'Sin número'}</span>
         <span className="muted ticket-ago" title={t.createdAt}>
-          {t.source === 'web' ? '🌐 ' : '☎ '}
+          {t.source === 'web' ? <Globe aria-label="Formulario web" /> : <Phone aria-label="Registrada por la oficina" />}{' '}
           {ago(t.createdAt)}
         </span>
       </div>
       <strong className="ticket-client">{t.client || 'Sin nombre'}</strong>
       <span className="ticket-where">
-        📍 {t.address}
+        <MapPin aria-hidden /> {t.address}
         {t.city && `, ${t.city}`}
       </span>
       <p className="ticket-problem">
@@ -41,7 +42,7 @@ export function TicketCard({ t }: { t: Ticket }) {
       </p>
       {t.assignedTo.length > 0 && (
         <span className="ticket-assign">
-          🗓 {when(t)} · 👷 {t.assignedNames.join(', ')}
+          <CalendarDays aria-hidden /> {when(t)} · <HardHat aria-hidden /> {t.assignedNames.join(', ')}
         </span>
       )}
     </Link>

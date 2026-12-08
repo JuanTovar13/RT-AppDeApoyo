@@ -5,6 +5,7 @@ import type { Ticket, TicketStatus } from '../types';
 import { TicketStatusBadge, UrgencyBadge, when } from '../components/TicketCard';
 import { NotifyButton } from '../components/TicketTools';
 import { addDays, today } from '../utils/format';
+import { Car, ClipboardList, MapPin, MessageCircle, Navigation, Phone, type LucideIcon } from 'lucide-react';
 import { agendaGroup, byAgenda, isOpen, mapsUrl, telUrl, whatsappUrl, type AgendaGroup } from '../utils/tickets';
 
 const GROUPS: { key: AgendaGroup; label: string }[] = [
@@ -86,10 +87,10 @@ export function Agenda() {
   );
 }
 
-const NEXT: Partial<Record<TicketStatus, { to: TicketStatus; label: string }>> = {
-  asignado: { to: 'en_camino', label: '🚗 Voy en camino' },
-  en_camino: { to: 'en_sitio', label: '📍 Llegué al sitio' },
-  en_sitio: { to: 'terminado', label: '🧾 Hacer orden de servicio' },
+const NEXT: Partial<Record<TicketStatus, { to: TicketStatus; label: string; icon: LucideIcon }>> = {
+  asignado: { to: 'en_camino', label: 'Voy en camino', icon: Car },
+  en_camino: { to: 'en_sitio', label: 'Llegué al sitio', icon: MapPin },
+  en_sitio: { to: 'terminado', label: 'Hacer orden de servicio', icon: ClipboardList },
 };
 
 function VisitCard({ t }: { t: Ticket }) {
@@ -121,7 +122,7 @@ function VisitCard({ t }: { t: Ticket }) {
 
       <h3>{t.client}</h3>
       <a className="visit-where" href={mapsUrl(t)} target="_blank" rel="noreferrer">
-        📍 {t.address}
+        <MapPin aria-hidden /> {t.address}
         {t.city && `, ${t.city}`}
       </a>
 
@@ -143,15 +144,15 @@ function VisitCard({ t }: { t: Ticket }) {
         {t.phone && (
           <>
             <a className="btn" href={telUrl(t.phone)}>
-              📞 Llamar
+              <Phone aria-hidden /> Llamar
             </a>
             <a className="btn" href={whatsappUrl(t.phone)} target="_blank" rel="noreferrer">
-              💬 WhatsApp
+              <MessageCircle aria-hidden /> WhatsApp
             </a>
           </>
         )}
         <a className="btn" href={mapsUrl(t)} target="_blank" rel="noreferrer">
-          🗺 Cómo llegar
+          <Navigation aria-hidden /> Cómo llegar
         </a>
         {isOffice && (
           <Link className="btn ghost" to={`/tickets/${t.id}`}>
@@ -163,7 +164,7 @@ function VisitCard({ t }: { t: Ticket }) {
       {next && (
         <div className="visit-next">
           <button className="btn primary" disabled={busy} onClick={advance}>
-            {busy ? 'Guardando…' : next.to === 'terminado' && draft ? '🧾 Seguir con la orden' : next.label}
+            {busy ? 'Guardando…' : (<><next.icon aria-hidden /> {next.to === 'terminado' && draft ? 'Seguir con la orden' : next.label}</>)}
           </button>
         </div>
       )}

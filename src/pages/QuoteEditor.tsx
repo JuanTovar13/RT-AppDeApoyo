@@ -6,7 +6,9 @@ import { computeTotals, lineTotal, priceFromCost } from '../utils/calc';
 import { money, uid } from '../utils/format';
 const downloadQuotePdf = async (q: Quote, s: Settings) => (await import('../utils/pdf')).downloadQuotePdf(q, s);
 import { CatalogInput } from '../components/CatalogInput';
+import { QuoteStatusSelect } from '../components/StatusBadge';
 import { BRANDS } from '../data/seed';
+import { Download, Save, X } from 'lucide-react';
 
 type Section = 'equipment' | 'materials' | 'labor' | 'travel';
 /** Secciones en el orden de las cotizaciones de RT */
@@ -79,6 +81,12 @@ export function QuoteEditor() {
     setDirty(false);
   };
 
+  // el estado se guarda de una vez, sin tocar los demás cambios pendientes
+  const setStatus = (status: Quote['status']) => {
+    setQ((p) => (p ? { ...p, status } : p));
+    store.setQuoteStatus(q.id, status);
+  };
+
   const pdf = async () => {
     if (missingPrices && !confirm(`Hay ${missingPrices} ítem(s) con precio en $0. ¿Generar el PDF de todas formas?`)) return;
     setBusy(true);
@@ -88,6 +96,8 @@ export function QuoteEditor() {
     } finally {
       setBusy(false);
     }
+    // casi siempre el PDF se descarga para mandarlo
+    if (q.status === 'borrador' && confirm('PDF descargado. ¿Marcar la cotización como «Enviada al cliente»?')) setStatus('enviada');
   };
 
   return (
@@ -108,20 +118,12 @@ export function QuoteEditor() {
             Revise los precios antes de enviar.
           </p>
         </div>
-        <div className="row">
-          <select value={q.status} onChange={(e) => set('status', e.target.value as Quote['status'])}>
-            <option value="borrador">Borrador</option>
-            <option value="enviada">Enviada al cliente</option>
-            <option value="aprobada">Aprobada</option>
-            <option value="rechazada">Rechazada</option>
-          </select>
-        </div>
       </header>
 
       {missingPrices > 0 && (
         <div className="alert">
           {missingPrices} ítem(s) no se encontraron en el catálogo y quedaron con precio $0 (resaltados). Ingrese el precio y, si
-          quiere reutilizarlo, use 💾 para guardarlo en el catálogo.
+          quiere reutilizarlo, use <Save aria-label="Guardar en el catálogo" /> para guardarlo en el catálogo.
         </div>
       )}
 
@@ -252,10 +254,10 @@ export function QuoteEditor() {
                   <td className="right c-full c-total" data-label="Vr. total">{money(lineTotal(l))}</td>
                   <td className="nowrap c-del">
                     <button className="btn ghost sm" title="Guardar precio en el catálogo" disabled={!l.unitPrice || !l.description} onClick={() => saveToCatalog(kind, l)}>
-                      💾
+                      <Save aria-label="Guardar precio en el catálogo" />
                     </button>
                     <button className="btn ghost sm" title="Quitar" onClick={() => set(key, lines(key).filter((x) => x.id !== l.id))}>
-                      ✕
+                      <X aria-label="Quitar" />
                     </button>
                   </td>
                 </tr>
@@ -390,12 +392,13 @@ export function QuoteEditor() {
           Eliminar
         </button>
         <span className="spacer" />
+        <QuoteStatusSelect status={q.status} onChange={setStatus} />
         {dirty && <span className="muted">Cambios sin guardar</span>}
         <button className="btn" onClick={save} disabled={!dirty}>
           Guardar
         </button>
         <button className="btn primary" onClick={pdf} disabled={busy}>
-          {busy ? 'Generando…' : '⬇ Descargar PDF'}
+          {busy ? 'Generando…' : <><Download aria-hidden /> Descargar PDF</>}
         </button>
       </div>
     </div>
