@@ -56,7 +56,7 @@ export function OrderForm({ id }: { id: string }) {
   const locked = signed && !isOffice;
   const set = <K extends keyof ServiceOrder>(k: K, v: ServiceOrder[K]) => setO((p) => p && { ...p, [k]: v });
   const current = (): ServiceOrder => ({ ...o, photoCount: photos.length, number, surveyId: o.surveyId || live.surveyId });
-  const survey = live.surveyId ? surveys.find((s) => s.id === live.surveyId) : undefined;
+  const survey = (live.surveyId ? surveys.find((s) => s.id === live.surveyId) : undefined) ?? live.surveyResult;
   const clientMail = (x: ServiceOrder) => copyToClient && isValidEmail(x.email);
 
   const ensureStored = async () => {

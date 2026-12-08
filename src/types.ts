@@ -246,6 +246,8 @@ export interface ServiceOrder {
   quoteId?: string;
   /** encuesta de satisfacción que se le envía al cliente por correo (surveys/{id}) */
   surveyId?: string;
+  /** copia de la respuesta del cliente cuando la orden se restauró de un respaldo de depuración */
+  surveyResult?: Pick<Survey, 'rating' | 'comment' | 'answeredAt'>;
   createdBy: string;
   createdAt: string;
   updatedAt: string;

@@ -3,6 +3,8 @@ import { useStore } from '../store';
 import { quoteNumber } from '../utils/format';
 import type { Settings, UserProfile } from '../types';
 import { ShareFormLink } from '../components/TicketTools';
+import { ArchiveSection } from '../components/ArchiveSection';
+import { parseArchive, restoreArchive } from '../utils/archive';
 
 export function SettingsPage() {
   const store = useStore();
@@ -41,8 +43,29 @@ export function SettingsPage() {
   };
 
   const importBackup = async (file: File) => {
+    const text = await file.text();
+    // archivo de depuración: vuelven a la nube esos documentos, con fotos, y quedan editables
+    const archive = parseArchive(text);
+    if (archive) {
+      const n = archive.tickets.length + archive.orders.length + archive.quotes.length;
+      if (!confirm(`Este es un respaldo de depuración (lo anterior al ${archive.before}) con ${n} documentos. Volverán a la nube y quedarán editables. ¿Continuar?`))
+        return;
+      setImporting(true);
+      try {
+        const r = await restoreArchive(archive);
+        alert(
+          `Listo: ${archive.tickets.length} tickets, ${archive.orders.length} órdenes y ${archive.quotes.length} cotizaciones de nuevo en la nube.` +
+            (r.answeredSurveys ? ` Las ${r.answeredSurveys} encuestas respondidas quedan como copia dentro de cada orden.` : ''),
+        );
+      } catch (e) {
+        alert('No se pudo importar: ' + (e as Error).message);
+      } finally {
+        setImporting(false);
+      }
+      return;
+    }
     if (!confirm('Se agregarán a la nube el catálogo, las cotizaciones, los tickets y las órdenes del respaldo. Los que tengan el mismo identificador se reemplazarán. ¿Continuar?')) return;
-    if (await runImport(await file.text())) alert('Respaldo importado. La configuración de la empresa también se actualizó; revísela.');
+    if (await runImport(text)) alert('Respaldo importado. La configuración de la empresa también se actualizó; revísela.');
   };
 
   const uploadLegacy = async () => {
@@ -196,7 +219,8 @@ export function SettingsPage() {
       <section className="card">
         <h2>Respaldo de datos</h2>
         <p className="muted">
-          Los datos están en la nube (Firebase). Descargue un respaldo de vez en cuando como copia de seguridad.
+          Los datos están en la nube (Firebase). Descargue un respaldo de vez en cuando como copia de seguridad. «Importar respaldo»
+          también recibe los archivos de la depuración de abajo, para volver a editar documentos antiguos.
         </p>
         <div className="row">
           <button className="btn" onClick={exportBackup}>
@@ -205,9 +229,21 @@ export function SettingsPage() {
           <button className="btn" disabled={importing} onClick={() => fileRef.current?.click()}>
             ⬆ Importar respaldo
           </button>
-          <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void importBackup(f);
+            }}
+          />
         </div>
       </section>
+
+      <ArchiveSection />
     </div>
   );
 }

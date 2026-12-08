@@ -81,7 +81,7 @@ export function Orders() {
             <tbody>
               {list.map((o) => {
                 const quote = o.quoteId && quotes.find((x) => x.id === o.quoteId);
-                const survey = o.surveyId ? surveys.find((x) => x.id === o.surveyId && x.answeredAt) : undefined;
+                const survey = (o.surveyId ? surveys.find((x) => x.id === o.surveyId && x.answeredAt) : undefined) ?? o.surveyResult;
                 return (
                   <tr key={o.id}>
                     <td className="c-title">

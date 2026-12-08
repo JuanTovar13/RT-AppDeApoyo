@@ -107,13 +107,13 @@ service cloud.firestore {
       allow create: if isOffice()
         || (isActive() && request.resource.data.createdBy == request.auth.uid
             && request.resource.data.status in ['borrador', 'entregada']
-            && !request.resource.data.keys().hasAny(['mailedAt', 'quoteId']));
+            && !request.resource.data.keys().hasAny(['mailedAt', 'quoteId', 'surveyResult']));
       allow update: if isOffice()
         // el técnico la guarda (borrador) o la entrega completa; cerrarla y enviarla le toca a la oficina
         || (myOrder() && resource.data.status in ['borrador', 'entregada']
             && request.resource.data.createdBy == request.auth.uid
             && request.resource.data.status in ['borrador', 'entregada']
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mailedAt', 'quoteId']))
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mailedAt', 'quoteId', 'surveyResult']))
         || (myOrder() && resource.data.number == ''
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['number']));
       allow delete: if isOffice() || (myOrder() && resource.data.status == 'borrador');

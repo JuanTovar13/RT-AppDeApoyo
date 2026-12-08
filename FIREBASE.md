@@ -90,6 +90,22 @@ La app guarda una copia local. Un técnico puede llenar y guardar órdenes de se
 solos al volver la señal. El **número** de la orden (OS-AAAA-0001) se asigna cuando hay conexión, para que
 nunca se repita entre dos técnicos. Generar cotizaciones sí necesita conexión.
 
+## Espacio en la nube y depuración
+
+Nada se borra solo. Lo que más ocupa son las fotos de las órdenes (≈150–300 KB cada una); el plan gratuito de
+Firestore da 1 GB guardado y 50.000 lecturas al día (el consumo se ve en la consola: Firestore Database → Uso).
+
+En **Configuración → Depurar documentos antiguos** la oficina elige una fecha y:
+
+1. **Descarga el respaldo** `rt-depuracion-antes-de-AAAA-MM-DD.json`, con tickets, órdenes (con fotos),
+   cotizaciones y encuestas, y lo guarda en el servidor de la empresa.
+2. **Borra de la nube** eligiendo ese mismo archivo: solo se borra lo que está completo en él.
+
+Solo entran tickets terminados o cancelados y órdenes cerradas (si piden cotización, que ya la tengan); lo enlazado
+a algo más reciente se queda. Para volver a editar algo antiguo: **Importar respaldo** con ese archivo. Las encuestas
+ya respondidas vuelven como copia dentro de la orden (`surveyResult`), porque nadie puede escribir una respuesta del
+cliente en `surveys`. Los consecutivos no se repiten.
+
 ## Colecciones
 
 | Ruta | Contenido |
