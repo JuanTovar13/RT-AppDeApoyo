@@ -101,6 +101,8 @@ interface Store extends Data {
   /** oficina: crea (o reutiliza) la cotización de lo que la orden dejó pendiente */
   createQuoteFromOrder: (orderId: string) => Promise<string>;
   updateUser: (uid: string, patch: Partial<Pick<UserProfile, 'role' | 'active' | 'name' | 'fieldWork'>>) => void;
+  /** borra el perfil y sus avisos push; los tickets cerrados conservan el nombre */
+  deleteUser: (uid: string) => void;
   exportData: () => string;
   importData: (json: string) => Promise<void>;
   /** Datos de la versión anterior guardados en este navegador, si los hay */
@@ -522,6 +524,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
 
     updateUser: (userId, patch) => bg(updateDoc(ref('users', userId), patch)),
+    deleteUser: (userId) =>
+      bg(
+        getDocs(query(collection(db, 'pushSubs'), where('uid', '==', userId)))
+          .then((s) => Promise.all(s.docs.map((d) => deleteDoc(d.ref))))
+          .then(() => deleteDoc(ref('users', userId))),
+      ),
 
     exportData: () => JSON.stringify({ settings, catalog, quotes, tickets, orders }, null, 2),
 

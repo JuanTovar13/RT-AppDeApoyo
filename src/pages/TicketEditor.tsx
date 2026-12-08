@@ -30,7 +30,7 @@ export function TicketEditor({ id }: { id: string }) {
   const people = users.filter((u) => (u.active && (u.role === 'tecnico' || u.fieldWork)) || t.assignedTo.includes(u.uid));
   const toggle = (uid: string) => {
     const assignedTo = t.assignedTo.includes(uid) ? t.assignedTo.filter((x) => x !== uid) : [...t.assignedTo, uid];
-    setT({ ...t, assignedTo, assignedNames: assignedTo.map((u) => users.find((x) => x.uid === u)?.name ?? '?') });
+    setT({ ...t, assignedTo, assignedNames: assignedTo.map((u) => users.find((x) => x.uid === u)?.name ?? t.assignedNames[t.assignedTo.indexOf(u)] ?? '?') });
   };
 
   // lo que el técnico cambió mientras la oficina editaba (estado, notas, historial) no se pisa

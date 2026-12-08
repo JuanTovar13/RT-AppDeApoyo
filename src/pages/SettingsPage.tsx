@@ -5,6 +5,7 @@ import type { Settings, UserProfile } from '../types';
 import { ShareFormLink } from '../components/TicketTools';
 import { ArchiveSection } from '../components/ArchiveSection';
 import { parseArchive, restoreArchive } from '../utils/archive';
+import { isOpen } from '../utils/tickets';
 import { Check, Download, Upload } from 'lucide-react';
 
 export function SettingsPage() {
@@ -250,7 +251,26 @@ export function SettingsPage() {
 }
 
 function UsersSection() {
-  const { users, updateUser, profile } = useStore();
+  const { users, updateUser, deleteUser, tickets, profile } = useStore();
+  const remove = (u: UserProfile) => {
+    const open = tickets.filter((t) => isOpen(t) && t.assignedTo.includes(u.uid));
+    if (open.length) {
+      alert(
+        `${u.name} tiene ${open.length === 1 ? 'un ticket abierto asignado' : `${open.length} tickets abiertos asignados`} (${open
+          .map((t) => t.number || t.client)
+          .join(', ')}). ${open.length === 1 ? 'Asígnelo a otra persona o ciérrelo' : 'Asígnelos a otra persona o ciérrelos'} antes de eliminarlo.`,
+      );
+      return;
+    }
+    if (
+      confirm(
+        `¿Eliminar a ${u.name} (${u.email})?
+
+Deja de aparecer en la lista y no podrá entrar. Los tickets, órdenes y cotizaciones donde participó conservan su nombre. Si vuelve a trabajar con ustedes, al entrar con su correo aparecerá otra vez como «por activar».`,
+      )
+    )
+      deleteUser(u.uid);
+  };
   const pending = users.filter((u) => !u.active).length;
   return (
     <section className="card">
@@ -310,6 +330,11 @@ function UsersSection() {
                       }
                     >
                       {u.active ? 'Desactivar' : 'Activar'}
+                    </button>
+                  )}
+                  {!me && (
+                    <button className="btn ghost sm del" onClick={() => remove(u)}>
+                      Eliminar
                     </button>
                   )}
                 </td>

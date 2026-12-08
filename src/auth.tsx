@@ -58,16 +58,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setProfile(undefined);
     const ref = doc(db, 'users', user.uid);
+    let hadProfile = false;
     return onSnapshot(
       ref,
       { includeMetadataChanges: true },
       (snap) => {
         if (snap.exists()) {
+          hadProfile = true;
           setProfile({ ...(snap.data() as Omit<UserProfile, 'uid'>), uid: user.uid });
           return;
         }
         // Solo se crea el perfil si el servidor confirma que no existe (la caché local puede estar vacía).
         if (snap.metadata.fromCache) return;
+        // la oficina eliminó este usuario mientras tenía la sesión abierta: sacarlo en vez de recrear el perfil
+        if (hadProfile) {
+          setProfile(null);
+          void fbSignOut(auth);
+          return;
+        }
         setProfile(null);
         const profileData: Omit<UserProfile, 'uid'> = {
           name: pendingName.current || user.displayName || (user.email ?? '').split('@')[0],
