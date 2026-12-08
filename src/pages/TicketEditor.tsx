@@ -81,6 +81,11 @@ export function TicketEditor({ id }: { id: string }) {
 
   return (
     <div>
+      <nav className="back-row">
+        <Link className="btn" to="/tickets">
+          ← Tickets
+        </Link>
+      </nav>
       <header className="page-head">
         <div>
           <h1>
@@ -94,9 +99,6 @@ export function TicketEditor({ id }: { id: string }) {
               : `${t.source === 'web' ? 'Llegó por el formulario web' : 'Registrado por la oficina'} · ${ago(t.createdAt)}`}
           </p>
         </div>
-        <Link className="btn" to="/tickets">
-          ← Tickets
-        </Link>
       </header>
 
       <div className="two-col">

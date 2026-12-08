@@ -53,9 +53,14 @@ export interface QuoteTotals {
 
 export type QuoteStatus = 'borrador' | 'enviada' | 'aprobada' | 'rechazada';
 
+/** logo del encabezado del PDF: RT Soluciones de Ingeniería o Rodrigo Tovar (ingeniero eléctrico) */
+export type LogoKey = 'rt' | 'rodrigo';
+
 export interface Quote {
   id: string;
   number: string;
+  /** logo del PDF; sin valor = RT */
+  logo?: LogoKey;
   /** informe de campo de donde salió (solo cotizaciones antiguas) */
   reportId?: string;
   /** número del informe o de la orden de servicio de donde salió */
@@ -197,6 +202,8 @@ export type OrderResult = 'resuelto' | 'parcial' | 'pendiente' | 'no_resuelto';
 
 export interface ServiceOrder {
   id: string;
+  /** logo del PDF; sin valor = RT */
+  logo?: LogoKey;
   /** OS-2026-0001; vacío hasta que haya conexión para tomar el consecutivo */
   number: string;
   /** ticket que originó la visita (si lo hay) */

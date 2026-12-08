@@ -3,8 +3,7 @@ import autoTable from 'jspdf-autotable';
 import type { OrderPhoto, ServiceOrder, Settings } from '../types';
 import { fmtDate } from './format';
 import { RESULT } from './orders';
-import { GRAY, LIGHT, RED, toDataUrl, type DocWithTable } from './pdf';
-import logoUrl from '../assets/logo.png';
+import { GRAY, LIGHT, RED, drawBrand, type DocWithTable } from './pdf';
 
 /** Estrella de cinco puntas rellena o solo con borde. */
 function star(doc: jsPDF, cx: number, cy: number, r: number, filled: boolean) {
@@ -39,25 +38,19 @@ export async function buildOrderPdf(o: ServiceOrder, photos: OrderPhoto[], s: Se
   doc.triangle(0, 0, W, 0, 0, 14, 'F');
   doc.setFillColor(...GRAY);
   doc.triangle(W, 0, W, 6, W * 0.45, 0, 'F');
-  const logo = await toDataUrl(logoUrl);
-  if (logo) doc.addImage(logo, 'PNG', M, 16, 26, 29);
-
-  doc.setTextColor(...RED);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text(s.companyName.toUpperCase(), M + 31, 24);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(60);
-  doc.text(
-    [s.nit && `NIT: ${s.nit}`, [s.address, s.city].filter(Boolean).join(' - '), [s.phone, s.email].filter(Boolean).join(' · ')].filter(
-      Boolean,
-    ) as string[],
-    M + 31,
-    30,
-  );
-
   const bx = W - M - 55;
+  await drawBrand(doc, s, o.logo, {
+    x: M,
+    y: 16,
+    w: 26,
+    h: 29,
+    nameSize: 14,
+    nameY: 24,
+    linesY: 30,
+    lines: [s.nit && `NIT: ${s.nit}`, [s.address, s.city].filter(Boolean).join(' - '), [s.phone, s.email].filter(Boolean).join(' · ')].filter(Boolean) as string[],
+    rightLimit: bx - 4,
+  });
+
   doc.setDrawColor(...RED);
   doc.setLineWidth(0.5);
   doc.roundedRect(bx, 17, 55, 28, 2, 2);

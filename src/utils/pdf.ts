@@ -1,13 +1,51 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { Quote, QuoteLine, Settings } from '../types';
+import type { LogoKey, Quote, QuoteLine, Settings } from '../types';
 import { computeTotals, lineTotal } from './calc';
 import { addDays, fmtDate, money, num } from './format';
-import logoUrl from '../assets/logo.png';
+import logoRt from '../assets/logo.png';
+import logoRodrigo from '../assets/logo-rodrigo-tovar.png';
 
 export const RED: [number, number, number] = [196, 30, 36];
 export const GRAY: [number, number, number] = [110, 110, 110];
 export const LIGHT: [number, number, number] = [244, 244, 244];
+
+/**
+ * Logo y datos de la empresa en el encabezado (cotización y orden de servicio).
+ * RT: logo casi cuadrado y al lado el nombre en rojo y los datos.
+ * Rodrigo Tovar: el logo es ancho y ya trae el nombre, así que al lado van solo los datos.
+ * El texto no pasa de rightLimit (donde empieza el cuadro del número).
+ */
+export async function drawBrand(
+  doc: jsPDF,
+  s: Settings,
+  logo: LogoKey | undefined,
+  o: { x: number; y: number; w: number; h: number; nameSize: number; nameY: number; linesY: number; lines: string[]; rightLimit: number },
+) {
+  if (logo === 'rodrigo') {
+    const h = 18;
+    const w = (h * 440) / 153;
+    const img = await toDataUrl(logoRodrigo);
+    if (img) doc.addImage(img, 'PNG', o.x, o.y + 2, w, h);
+    const tx = o.x + w + 5;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(60);
+    doc.text(o.lines.flatMap((l) => doc.splitTextToSize(l, o.rightLimit - tx) as string[]), tx, o.nameY);
+    return;
+  }
+  const img = await toDataUrl(logoRt);
+  if (img) doc.addImage(img, 'PNG', o.x, o.y, o.w, o.h);
+  const tx = o.x + o.w + 5;
+  doc.setTextColor(...RED);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(o.nameSize);
+  doc.text(s.companyName.toUpperCase(), tx, o.nameY);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(60);
+  doc.text(o.lines, tx, o.linesY);
+}
 
 export async function toDataUrl(url: string): Promise<string | null> {
   try {
@@ -38,26 +76,17 @@ export async function downloadQuotePdf(q: Quote, s: Settings) {
   doc.setFillColor(...GRAY);
   doc.triangle(W, 0, W, 6, W * 0.45, 0, 'F');
 
-  const logo = await toDataUrl(logoUrl);
-  if (logo) doc.addImage(logo, 'PNG', M, 16, 30, 34);
+  // Cuadro de número
+  const bx = W - M - 55;
 
-  doc.setTextColor(...RED);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.text(s.companyName.toUpperCase(), M + 35, 25);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(60);
   const companyLines = [
     s.nit && `NIT: ${s.nit}`,
     [s.address, s.city].filter(Boolean).join(' - '),
     [s.phone, s.email].filter(Boolean).join(' · '),
     s.website,
   ].filter(Boolean) as string[];
-  doc.text(companyLines, M + 35, 31);
+  await drawBrand(doc, s, q.logo, { x: M, y: 16, w: 30, h: 34, nameSize: 15, nameY: 25, linesY: 31, lines: companyLines, rightLimit: bx - 4 });
 
-  // Cuadro de número
-  const bx = W - M - 55;
   doc.setDrawColor(...RED);
   doc.setLineWidth(0.5);
   doc.roundedRect(bx, 18, 55, 28, 2, 2);

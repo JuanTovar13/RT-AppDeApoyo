@@ -8,6 +8,7 @@ const downloadQuotePdf = async (q: Quote, s: Settings) => (await import('../util
 import { CatalogInput } from '../components/CatalogInput';
 import { QuoteStatusSelect } from '../components/StatusBadge';
 import { Section } from '../components/Section';
+import { LogoSelect } from '../components/LogoSelect';
 import { BRANDS } from '../data/seed';
 import { Download, Save, X } from 'lucide-react';
 
@@ -108,6 +109,11 @@ export function QuoteEditor() {
 
   return (
     <div>
+      <nav className="back-row">
+        <Link className="btn" to="/cotizaciones">
+          ← Cotizaciones
+        </Link>
+      </nav>
       <header className="page-head">
         <div>
           <h1>Cotización {q.number}</h1>
@@ -124,9 +130,7 @@ export function QuoteEditor() {
             Revise los precios antes de enviar.
           </p>
         </div>
-        <Link className="btn" to="/cotizaciones">
-          ← Cotizaciones
-        </Link>
+        <LogoSelect value={q.logo} onChange={(v) => set('logo', v)} />
       </header>
 
       {missingPrices > 0 && (

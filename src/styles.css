@@ -49,6 +49,10 @@ h2 { font-size: 1.02rem; margin: 0 0 14px; color: var(--gray-dark); letter-spaci
 .content { flex: 1; padding: 28px 36px 0; max-width: 1280px; min-width: 0; }
 
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+/* herramientas a la derecha del título (logo del PDF + volver) */
+.back-row { margin-bottom: 14px; }
+.logo-select { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.logo-select select { width: auto; padding: 7px 10px; }
 
 /* ---------- Cards / stats ---------- */
 .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
@@ -224,6 +228,9 @@ select.status-select option { background: #fff; color: var(--text, #222); font-w
   h1 { font-size: 1.25rem; flex-wrap: wrap; gap: 6px; }
   .page-head { flex-direction: column; align-items: stretch; margin-bottom: 14px; }
   .page-head > .btn, .page-head > a.btn { text-align: center; padding: 11px 14px; }
+  .back-row { margin-bottom: 10px; }
+  .logo-select { justify-content: space-between; }
+  .logo-select select { flex: 1; max-width: 60%; }
   .card { padding: 14px 12px; border-radius: 10px; }
 
   /* 16px evita el zoom automático de iOS al enfocar campos */

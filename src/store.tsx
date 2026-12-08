@@ -488,6 +488,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           number: quoteNumber(quoteNo),
           reportNumber: o.number,
           orderId: o.id,
+          ...(o.logo ? { logo: o.logo } : {}),
           date: today(),
           validityDays: settings.validityDays,
           client: o.client,

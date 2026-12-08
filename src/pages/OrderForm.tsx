@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import type { OrderPhoto, OrderResult, ServiceOrder } from '../types';
 import { SignaturePad } from '../components/SignaturePad';
 import { Section } from '../components/Section';
+import { LogoSelect } from '../components/LogoSelect';
 import { fmtDate, uid } from '../utils/format';
 import { MAX_PHOTOS, ORDER_TYPES, RESULT, emptyOrder, missingForClose, orderFromTicket, shrinkPhoto } from '../utils/orders';
 import { SERVICE_TYPES, isOpen } from '../utils/tickets';
@@ -182,6 +183,11 @@ export function OrderForm({ id }: { id: string }) {
 
   return (
     <div>
+      <nav className="back-row">
+        <Link className="btn" to="/ordenes">
+          ← Órdenes
+        </Link>
+      </nav>
       <header className="page-head">
         <div>
           <h1>
@@ -208,9 +214,7 @@ export function OrderForm({ id }: { id: string }) {
                   : 'Llénela en el sitio, pídale al cliente que firme y guárdela: la oficina la revisa y la envía.'}
           </p>
         </div>
-        <Link className="btn" to="/ordenes">
-          ← Órdenes
-        </Link>
+        {isOffice && <LogoSelect value={o.logo} onChange={(v) => set('logo', v)} />}
       </header>
 
       {signed && isOffice && (
