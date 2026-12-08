@@ -142,7 +142,7 @@ textarea { resize: vertical; }
 .table.edit input, .table.edit select { padding: 6px 8px; }
 .table tfoot td { border-bottom: none; padding-top: 10px; }
 .table tr.missing td { background: var(--red-soft); }
-.table tr.missing input[type='number']:last-of-type { border-color: var(--red); }
+.table tr.missing td[data-label='Vr. unitario'] input { border-color: var(--red); }
 
 /* ---------- Badges / alerts ---------- */
 .badge { font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: #eee; color: var(--gray-dark); white-space: nowrap; }

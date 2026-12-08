@@ -5,6 +5,7 @@ import { money, uid } from '../utils/format';
 import { BRANDS } from '../data/seed';
 import { decodeFile, guessBrand, parseCsv, planImport, toTable, type Field, type PriceTable } from '../utils/priceList';
 import { Trash2, Upload } from 'lucide-react';
+import { MoneyInput } from '../components/MoneyInput';
 
 const TABS: { kind: CatalogKind; label: string; unit: string }[] = [
   { kind: 'equipo', label: 'Equipos', unit: 'und' },
@@ -61,9 +62,7 @@ function CatalogRow({ item, onSave, onDelete }: { item: CatalogItem; onSave: (c:
         <input {...field('unit')} />
       </td>
       <td data-label="Precio">
-        <div className="money-in">
-          <input type="number" min={0} value={c.price} onChange={(e) => setC({ ...c, price: +e.target.value })} onBlur={() => commit()} />
-        </div>
+        <MoneyInput value={c.price} onChange={(v) => setC({ ...c, price: v ?? 0 })} onBlur={() => commit()} />
       </td>
       <td className="right muted c-hide c-wide">
         {money(c.price)} / {c.unit}

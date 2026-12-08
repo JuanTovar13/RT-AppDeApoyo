@@ -9,6 +9,7 @@ import { CatalogInput } from '../components/CatalogInput';
 import { QuoteStatusSelect } from '../components/StatusBadge';
 import { Section } from '../components/Section';
 import { LogoSelect } from '../components/LogoSelect';
+import { MoneyInput } from '../components/MoneyInput';
 import { BRANDS } from '../data/seed';
 import { Download, Save, X } from 'lucide-react';
 
@@ -252,24 +253,14 @@ export function QuoteEditor() {
                     <input type="number" min={0} step="any" value={l.quantity} onChange={(e) => updateLine(key, l.id, { quantity: +e.target.value })} />
                   </td>
                   <td data-label="Costo">
-                    <div className="money-in">
-                      <input
-                        type="number"
-                        min={0}
-                        step="any"
-                        placeholder="—"
-                        value={l.cost ?? ''}
-                        onChange={(e) => {
-                          const cost = e.target.value === '' ? undefined : +e.target.value;
-                          updateLine(key, l.id, cost ? { cost, unitPrice: priceFromCost(cost, margin) } : { cost: undefined });
-                        }}
-                      />
-                    </div>
+                    <MoneyInput
+                      placeholder="—"
+                      value={l.cost}
+                      onChange={(cost) => updateLine(key, l.id, cost ? { cost, unitPrice: priceFromCost(cost, margin) } : { cost: undefined })}
+                    />
                   </td>
                   <td data-label="Vr. unitario">
-                    <div className="money-in">
-                      <input type="number" min={0} step="any" value={l.unitPrice} onChange={(e) => updateLine(key, l.id, { unitPrice: +e.target.value })} />
-                    </div>
+                    <MoneyInput value={l.unitPrice} onChange={(v) => updateLine(key, l.id, { unitPrice: v ?? 0 })} />
                   </td>
                   <td className="right c-full c-total" data-label="Vr. total">{money(lineTotal(l))}</td>
                   <td className="nowrap c-del">
