@@ -291,7 +291,8 @@ export function QuoteEditor() {
         <Section
           title="Impuestos y márgenes"
           peek={`${q.taxMode === 'aiu' ? 'AIU' : 'IVA'} · margen ${margin} %`}
-          defaultOpen={false}
+          // en computador queda al lado del resumen y ocupa ese espacio: abierto para que se vea; en celular, plegado
+          defaultOpen={window.matchMedia('(min-width: 761px)').matches}
         >
           <div className="grid">
             <label className="span2">
