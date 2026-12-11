@@ -5,6 +5,7 @@ import { fmtDate, money } from '../utils/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { TicketCard } from '../components/TicketCard';
 import { byUrgency } from '../utils/tickets';
+import { StorageAlert } from '../components/StorageMeter';
 
 export function Dashboard() {
   const { quotes, tickets, orders } = useStore();
@@ -25,6 +26,8 @@ export function Dashboard() {
           + Nuevo ticket
         </Link>
       </header>
+
+      <StorageAlert />
 
       {newTickets.length > 0 && (
         <section className="card">

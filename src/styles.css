@@ -157,6 +157,15 @@ select.status-select.badge-rechazada { background-color: var(--red-soft); color:
 select.status-select option { background: #fff; color: var(--text, #222); font-weight: 400; }
 .alert { background: #fff3d6; border: 1px solid #f0d48a; color: #6b4a00; padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; }
 .alert.info { background: #e8f3ff; border-color: #b6d6f5; color: #17406b; }
+.alert.danger { background: var(--red-soft); border-color: #f0a8aa; color: #7a1014; }
+.alert .meter { margin-top: 8px; background: rgba(0, 0, 0, 0.08); }
+/* barra de espacio usado */
+.meter { height: 12px; border-radius: 99px; background: #ececec; overflow: hidden; }
+.meter > div { height: 100%; border-radius: inherit; background: #2e9b5b; transition: width 0.3s; }
+.meter-warn > div { background: #e0a100; }
+.meter-danger > div { background: var(--red); }
+.meter-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 8px 0 10px; font-size: 0.9rem; }
+.muted.small { font-size: 0.8rem; }
 .alert p { margin: 0; }
 .alert ul { margin: 8px 0 0; padding-left: 20px; }
 .alert li + li { margin-top: 4px; }

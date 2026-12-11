@@ -4,6 +4,7 @@ import { quoteNumber } from '../utils/format';
 import type { Settings, UserProfile } from '../types';
 import { ShareFormLink } from '../components/TicketTools';
 import { ArchiveSection } from '../components/ArchiveSection';
+import { StorageMeter } from '../components/StorageMeter';
 import { parseArchive, restoreArchive } from '../utils/archive';
 import { isOpen } from '../utils/tickets';
 import { Check, Download, Upload } from 'lucide-react';
@@ -245,6 +246,7 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <StorageMeter />
       <ArchiveSection />
     </div>
   );

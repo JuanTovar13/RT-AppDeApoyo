@@ -248,6 +248,8 @@ export interface ServiceOrder {
   status: 'borrador' | 'entregada' | 'firmada';
   /** cantidad de fotos guardadas en orders/{id}/photos */
   photoCount: number;
+  /** cuánto pesan sus fotos (bytes), para calcular el espacio usado en la nube */
+  photoBytes?: number;
   /** cuándo se envió el PDF por correo (lo escribe el servidor) */
   mailedAt?: string;
   quoteId?: string;

@@ -58,7 +58,7 @@ export function OrderForm({ id }: { id: string }) {
   // el técnico ya no la cambia después de firmada; la oficina sí puede corregir datos
   const locked = signed && !isOffice;
   const set = <K extends keyof ServiceOrder>(k: K, v: ServiceOrder[K]) => setO((p) => p && { ...p, [k]: v });
-  const current = (): ServiceOrder => ({ ...o, photoCount: photos.length, number, surveyId: o.surveyId || live.surveyId });
+  const current = (): ServiceOrder => ({ ...o, photoCount: photos.length, photoBytes: photos.reduce((a, p) => a + p.data.length, 0), number, surveyId: o.surveyId || live.surveyId });
   const survey = (live.surveyId ? surveys.find((s) => s.id === live.surveyId) : undefined) ?? live.surveyResult;
   const clientMail = (x: ServiceOrder) => copyToClient && isValidEmail(x.email);
 
