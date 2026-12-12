@@ -61,6 +61,43 @@ export async function toDataUrl(url: string): Promise<string | null> {
   }
 }
 
+const sedeText = (city?: string, address?: string, phone?: string) =>
+  [[city, address].filter(Boolean).join(': '), phone && `Tel. ${phone}`].filter(Boolean).join(' · ');
+
+/** Escribe text en x sin pasar de maxW: reduce la letra hasta que quepa. */
+function fitText(doc: jsPDF, text: string, x: number, y: number, maxW: number, size: number, align: 'left' | 'right' = 'left') {
+  let fs = size;
+  doc.setFontSize(fs);
+  while (fs > 5 && doc.getTextWidth(text) > maxW) doc.setFontSize((fs -= 0.25));
+  doc.text(text, x, y, { align });
+}
+
+/** Pie de página: empresa, correo y web; debajo, las sedes guardadas en Ajustes. Va en la hoja actual. */
+export function drawFooter(doc: jsPDF, s: Settings, right: string) {
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const M = 15;
+  const sedes = [sedeText(s.city, s.address, s.phone), sedeText(s.city2, s.address2, s.phone2)].filter(Boolean);
+  const h = sedes.length ? 13 : 10;
+  doc.setFillColor(...GRAY);
+  doc.rect(0, H - h, W, h, 'F');
+  doc.setFillColor(...RED);
+  doc.rect(0, H - h, 4, h, 'F');
+  doc.setTextColor(255);
+  doc.setFont('helvetica', 'normal');
+  const top = sedes.length ? H - 8 : H - 4;
+  doc.setFontSize(8);
+  const rightW = doc.getTextWidth(right);
+  doc.text(right, W - M, top, { align: 'right' });
+  fitText(doc, `${s.companyName} · ${[s.email, s.website].filter(Boolean).join(' · ')}`, M, top, W - 2 * M - rightW - 6, 8);
+  if (sedes.length === 1) fitText(doc, sedes[0], M, H - 3.5, W - 2 * M, 7);
+  if (sedes.length === 2) {
+    const half = (W - 2 * M - 8) / 2;
+    fitText(doc, sedes[0], M, H - 3.5, half, 7);
+    fitText(doc, sedes[1], W - M, H - 3.5, half, 7, 'right');
+  }
+}
+
 export type DocWithTable = jsPDF & { lastAutoTable?: { finalY: number } };
 
 export async function downloadQuotePdf(q: Quote, s: Settings) {
@@ -259,14 +296,7 @@ export async function downloadQuotePdf(q: Quote, s: Settings) {
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i);
-    doc.setFillColor(...GRAY);
-    doc.rect(0, H - 10, W, 10, 'F');
-    doc.setFillColor(...RED);
-    doc.rect(0, H - 10, 4, 10, 'F');
-    doc.setFontSize(8);
-    doc.setTextColor(255);
-    doc.text(`${s.companyName} · ${[s.email, s.website].filter(Boolean).join(' · ')}`, M, H - 4);
-    doc.text(`Página ${i} de ${pages}`, W - M, H - 4, { align: 'right' });
+    drawFooter(doc, s, `Página ${i} de ${pages}`);
   }
 
   const safeClient = q.client.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '_');

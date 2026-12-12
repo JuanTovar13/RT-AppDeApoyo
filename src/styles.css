@@ -57,8 +57,16 @@ h2 { font-size: 1.02rem; margin: 0 0 14px; color: var(--gray-dark); letter-spaci
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 /* herramientas a la derecha del título (logo del PDF + volver) */
 .back-row { margin-bottom: 14px; }
-.logo-select { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.logo-select select { width: auto; padding: 7px 10px; }
+.logo-select { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.logo-select-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.logo-select-options { display: flex; gap: 8px; }
+.logo-select-options button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 120px; padding: 10px 8px 8px; background: #fff; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--muted); transition: border-color 0.15s, background 0.15s; }
+.logo-select-options button img { height: 34px; max-width: 100%; object-fit: contain; filter: grayscale(1); opacity: 0.55; transition: filter 0.15s, opacity 0.15s; }
+.logo-select-options button:hover:not(:disabled) { border-color: #c9c9c9; }
+.logo-select-options button.on { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+.logo-select-options button.on img { filter: none; opacity: 1; }
+.logo-select-options button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.logo-select-options button:disabled { cursor: default; }
 
 /* ---------- Cards / stats ---------- */
 .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
@@ -244,8 +252,8 @@ select.status-select option { background: #fff; color: var(--text, #222); font-w
   .page-head { flex-direction: column; align-items: stretch; margin-bottom: 14px; }
   .page-head > .btn, .page-head > a.btn { text-align: center; padding: 11px 14px; }
   .back-row { margin-bottom: 10px; }
-  .logo-select { justify-content: space-between; }
-  .logo-select select { flex: 1; max-width: 60%; }
+  .logo-select-options button { flex: 1; width: auto; flex-direction: row; gap: 8px; padding: 8px; }
+  .logo-select-options button img { height: 26px; max-width: 60%; }
   .card { padding: 14px 12px; border-radius: 10px; }
 
   /* 16px evita el zoom automático de iOS al enfocar campos */

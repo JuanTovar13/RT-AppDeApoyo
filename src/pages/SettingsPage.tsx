@@ -122,6 +122,10 @@ export function SettingsPage() {
 
       <section className="card">
         <h2>Empresa</h2>
+        <p className="muted">
+          La dirección, la ciudad y el teléfono son los de la sede principal: salen en el encabezado de cotizaciones y órdenes. Si
+          tienen otra sede, escríbala abajo: el pie de cada hoja del PDF muestra las dos.
+        </p>
         <div className="grid">
           <label className="span2">
             Razón social
@@ -142,6 +146,18 @@ export function SettingsPage() {
           <label>
             Ciudad
             <input value={s.city} onChange={(e) => set('city', e.target.value)} />
+          </label>
+          <label className="span2">
+            Dirección segunda sede
+            <input value={s.address2 ?? ''} onChange={(e) => set('address2', e.target.value)} placeholder="Opcional" />
+          </label>
+          <label>
+            Ciudad segunda sede
+            <input value={s.city2 ?? ''} onChange={(e) => set('city2', e.target.value)} />
+          </label>
+          <label>
+            Teléfono segunda sede
+            <input value={s.phone2 ?? ''} onChange={(e) => set('phone2', e.target.value)} />
           </label>
           <label>
             Correo

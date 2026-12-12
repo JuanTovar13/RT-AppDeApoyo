@@ -106,6 +106,10 @@ export interface Settings {
   address: string;
   city: string;
   phone: string;
+  /** segunda sede (opcional): sale en el pie de los PDF junto a la principal */
+  address2?: string;
+  city2?: string;
+  phone2?: string;
   email: string;
   website: string;
   taxMode: TaxMode;

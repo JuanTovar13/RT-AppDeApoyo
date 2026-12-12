@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import type { OrderPhoto, ServiceOrder, Settings } from '../types';
 import { fmtDate } from './format';
 import { RESULT } from './orders';
-import { GRAY, LIGHT, RED, drawBrand, type DocWithTable } from './pdf';
+import { GRAY, LIGHT, RED, drawBrand, drawFooter, type DocWithTable } from './pdf';
 
 /** Estrella de cinco puntas rellena o solo con borde. */
 function star(doc: jsPDF, cx: number, cy: number, r: number, filled: boolean) {
@@ -196,14 +196,7 @@ export async function buildOrderPdf(o: ServiceOrder, photos: OrderPhoto[], s: Se
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i);
-    doc.setFillColor(...GRAY);
-    doc.rect(0, H - 10, W, 10, 'F');
-    doc.setFillColor(...RED);
-    doc.rect(0, H - 10, 4, 10, 'F');
-    doc.setFontSize(8);
-    doc.setTextColor(255);
-    doc.text(`${s.companyName} · ${[s.email, s.website].filter(Boolean).join(' · ')}`, M, H - 4);
-    doc.text(`${o.number} · Página ${i} de ${pages}`, W - M, H - 4, { align: 'right' });
+    drawFooter(doc, s, `${o.number} · Página ${i} de ${pages}`);
   }
   return doc;
 }
